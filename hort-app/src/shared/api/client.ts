@@ -1,3 +1,9 @@
 import { getApiUrl } from '@/shared/config/env';
 import { createHttpClient } from './http';
-export const api = createHttpClient(getApiUrl);
+import { failureDiagnostics } from './diagnostics';
+export const api = createHttpClient(
+  getApiUrl,
+  fetch,
+  15000,
+  failureDiagnostics.report,
+);

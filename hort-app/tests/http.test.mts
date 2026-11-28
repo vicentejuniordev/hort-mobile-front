@@ -1,7 +1,122 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { ApiError, createHttpClient } from '../src/shared/api/http.ts';
+import { createFailureDiagnostics } from '../src/shared/api/diagnostics.ts';
 const base = () => 'https://api.example.test/api/v1/';
+
+test('cancelamento anterior ao POST não chega ao transporte', async () => {
+  let calls = 0;
+  const request = createHttpClient(base, async () => {
+    calls++;
+    return Response.json({});
+  });
+  const controller = new AbortController();
+  controller.abort();
+  await assert.rejects(
+    request('assinaturas/', {
+      method: 'POST',
+      signal: controller.signal,
+      body: {},
+      idempotencyKey: 'intent',
+    }),
+    { code: 'cancelled' },
+  );
+  assert.equal(calls, 0);
+});
+
+test('transporte que ignora cancelamento não confirma resposta tardia', async () => {
+  const controller = new AbortController();
+  const diagnostics = createFailureDiagnostics();
+  const request = createHttpClient(
+    base,
+    async () => {
+      controller.abort();
+      return Response.json({ id: 1 });
+    },
+    15000,
+    diagnostics.report,
+  );
+  await assert.rejects(request('assinaturas/', { signal: controller.signal }), {
+    code: 'cancelled',
+  });
+  assert.deepEqual(diagnostics.snapshot(), []);
+});
+
+test('bloqueia URLs normalizadas que escapam da base sem enviar Bearer', async () => {
+  let calls = 0;
+  const request = createHttpClient(base, async () => {
+    calls++;
+    return Response.json({});
+  });
+  for (const path of [
+    '\\\\other.test/secret',
+    '%2e%2e/auth/',
+    'products/#secret',
+  ]) {
+    await assert.rejects(request(path, { accessToken: 'private-token' }), {
+      code: 'configuration_error',
+    });
+  }
+  assert.equal(calls, 0);
+});
+
+test('diagnóstico limita memória, remove identificadores e não armazena erros do servidor', async () => {
+  const diagnostics = createFailureDiagnostics();
+  const secret = 'sensitive-token-password-cpf-cnpj';
+  const request = createHttpClient(
+    base,
+    async () =>
+      Response.json(
+        {
+          error: { code: secret, message: secret, details: { cpf: secret } },
+        },
+        { status: 409 },
+      ),
+    15000,
+    diagnostics.report,
+  );
+  for (let i = 0; i < 52; i++) {
+    await assert.rejects(
+      request(`assinaturas/${i}/?search=${secret}`, {
+        method: 'PATCH',
+        accessToken: secret,
+        body: { password: secret },
+      }),
+    );
+  }
+  const events = diagnostics.snapshot();
+  assert.equal(events.length, 50);
+  assert.deepEqual(events[0], {
+    area: 'subscriptions',
+    method: 'PATCH',
+    status: 409,
+    kind: 'http_error',
+  });
+  assert.equal(JSON.stringify(events).includes(secret), false);
+  events[0].status = 0;
+  assert.equal(diagnostics.snapshot()[0].status, 409);
+  diagnostics.clear();
+  assert.deepEqual(diagnostics.snapshot(), []);
+});
+
+test('falha do coletor não troca o erro da API nem repete a escrita', async () => {
+  let calls = 0;
+  const request = createHttpClient(
+    base,
+    async () => {
+      calls++;
+      throw new TypeError('offline');
+    },
+    15000,
+    () => {
+      throw new Error('collector unavailable');
+    },
+  );
+  await assert.rejects(request('products/', { method: 'POST', body: {} }), {
+    code: 'network_error',
+  });
+  assert.equal(calls, 1);
+});
 
 test('envia JSON e Bearer apenas quando fornecidos', async () => {
   const calls: RequestInit[] = [];

@@ -105,6 +105,7 @@ export class SessionManager {
     null;
   private cleanupRequired = false;
   private accountRevision = 0;
+  private privateRevision = 0;
   private privateDataCleanupRequired = false;
   private readonly clearPrivateData: () => Promise<void>;
 
@@ -373,6 +374,13 @@ export class SessionManager {
     this.assert(result.epoch);
     if (result.revision !== this.accountRevision || result.signal?.aborted)
       throw cancelled();
+    if (
+      this.state.session?.mode !==
+        availableMode(result.user, mode ?? this.state.session?.mode) ||
+      this.state.session?.user.id !== result.user.id ||
+      this.state.session?.user.perfis.join(',') !== result.user.perfis.join(',')
+    )
+      ++this.privateRevision;
     this.update({
       session: {
         user: result.user,
@@ -452,6 +460,12 @@ export class SessionManager {
     options: PrivateOptions = {},
   ): Promise<T> => {
     const epoch = this.epoch;
+    const revision = this.privateRevision;
+    const assertRequest = () => {
+      this.assert(epoch);
+      if (revision !== this.privateRevision || options.signal?.aborted)
+        throw cancelled();
+    };
     if (!this.tokens || this.state.status === 'signingOut')
       throw new SessionError(
         'Entre na sua conta para continuar.',
@@ -464,25 +478,36 @@ export class SessionManager {
       );
     const access = this.tokens.access;
     try {
-      return await this.send<T>(epoch, path, {
+      const value = await this.send<T>(epoch, path, {
         ...options,
         accessToken: access,
       });
+      assertRequest();
+      return value;
     } catch (error) {
-      this.assert(epoch);
-      if (statusOf(error) !== 401) throw error;
+      assertRequest();
+      if (
+        statusOf(error) !== 401 ||
+        (isRecord(error) && error.code === 'invalid_response')
+      )
+        throw error;
     }
     if (this.tokens?.access === access) await this.refresh(epoch);
-    this.assert(epoch);
+    assertRequest();
     if (!this.tokens) throw cancelled();
     try {
-      return await this.send<T>(epoch, path, {
+      const value = await this.send<T>(epoch, path, {
         ...options,
         accessToken: this.tokens.access,
       });
+      assertRequest();
+      return value;
     } catch (error) {
-      this.assert(epoch);
-      if (statusOf(error) === 401)
+      assertRequest();
+      if (
+        statusOf(error) === 401 &&
+        !(isRecord(error) && error.code === 'invalid_response')
+      )
         await this.invalidate(epoch, 'Sua sessão expirou. Entre novamente.');
       throw error;
     }
