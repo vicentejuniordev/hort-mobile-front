@@ -1,6 +1,6 @@
 {
   "capturedOn": "2026-11-28",
   "source": "django-spectacular-postgresql-export",
-  "backendRevision": "dc943abfb8b041fabbde8e3c82a6cfd4e4c5cdee",
-  "schemaSha256": "fa2856bf58c5e6d5191eb81cfd7b05ff040723e187ecac47dc9b66fb1c7c50d1"
+  "backendRevision": "62e0ae842e5f6b1029fbede8abcb522472ffc075",
+  "schemaSha256": "f5604654648fc2f6675a25595022ed2ff180abbae7f3bafed3f9129f526e204b"
 }

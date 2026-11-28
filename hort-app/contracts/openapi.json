@@ -278,6 +278,66 @@
         }
       }
     },
+    "/api/v1/auth/account-deletion/": {
+      "get": {
+        "operationId": "auth_account_deletion_retrieve",
+        "summary": "Consultar efeitos da exclusão definitiva",
+        "tags": [
+          "Autenticação"
+        ],
+        "security": [
+          {
+            "Bearer": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PoliticaExclusao"
+                }
+              }
+            },
+            "description": ""
+          }
+        }
+      },
+      "post": {
+        "operationId": "auth_account_deletion_create",
+        "description": "Requer senha atual, confirmação EXCLUIR e versão atual da política. Execução imediata e atômica; revoga todas as sessões. Não repetir automaticamente após perda da resposta.",
+        "summary": "Excluir definitivamente a própria conta",
+        "tags": [
+          "Autenticação"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ExcluirContaInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "security": [
+          {
+            "Bearer": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No response body"
+          }
+        }
+      }
+    },
     "/api/v1/auth/login/": {
       "post": {
         "operationId": "auth_login_create",
@@ -2540,6 +2600,13 @@
           "nome"
         ]
       },
+      "ConfirmacaoEnum": {
+        "enum": [
+          "EXCLUIR"
+        ],
+        "type": "string",
+        "description": "* `EXCLUIR` - EXCLUIR"
+      },
       "ContratarAssinaturaInput": {
         "type": "object",
         "properties": {
@@ -2748,6 +2815,28 @@
         },
         "required": [
           "error"
+        ]
+      },
+      "ExcluirContaInput": {
+        "type": "object",
+        "properties": {
+          "password": {
+            "type": "string",
+            "writeOnly": true,
+            "maxLength": 1024
+          },
+          "confirmacao": {
+            "$ref": "#/components/schemas/ConfirmacaoEnum"
+          },
+          "versao": {
+            "type": "string",
+            "maxLength": 16
+          }
+        },
+        "required": [
+          "confirmacao",
+          "password",
+          "versao"
         ]
       },
       "HortalicaCesta": {
@@ -3396,6 +3485,39 @@
           "produtor",
           "valor"
         ]
+      },
+      "PoliticaExclusao": {
+        "type": "object",
+        "properties": {
+          "versao": {
+            "type": "string"
+          },
+          "prazo": {
+            "$ref": "#/components/schemas/PrazoEnum"
+          },
+          "efeitos": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "retencao": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "efeitos",
+          "prazo",
+          "retencao",
+          "versao"
+        ]
+      },
+      "PrazoEnum": {
+        "enum": [
+          "imediato"
+        ],
+        "type": "string",
+        "description": "* `imediato` - imediato"
       },
       "Product": {
         "type": "object",

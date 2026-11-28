@@ -23,6 +23,7 @@ export default function LoginScreen() {
   const [errors, setErrors] = useState<Errors>({});
   const [feedback, setFeedback] = useState('');
   const passwordInput = useRef<InputRef>(null);
+  const emailInput = useRef<InputRef>(null);
   const locked = useRef(false);
   const mounted = useRef(true);
   useEffect(() => {
@@ -39,7 +40,12 @@ export default function LoginScreen() {
         next.email = 'Informe um e-mail válido.';
       if (!password) next.password = 'Informe sua senha.';
       setErrors(next);
-      if (Object.keys(next).length) return;
+      if (Object.keys(next).length) {
+        requestAnimationFrame(() =>
+          (next.email ? emailInput : passwordInput).current?.focus(),
+        );
+        return;
+      }
     }
     locked.current = true;
     setBusy(true);
@@ -101,6 +107,7 @@ export default function LoginScreen() {
         </Text>
         <View style={styles.form}>
           <Input
+            ref={emailInput}
             label="E-mail"
             appearance="outlined"
             labelGap={8}

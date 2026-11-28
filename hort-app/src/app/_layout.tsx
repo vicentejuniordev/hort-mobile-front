@@ -41,6 +41,7 @@ function Navigation() {
           <Stack.Protected guard={!!session}>
             <Stack.Screen name="conta" />
             <Stack.Screen name="enderecos" />
+            <Stack.Screen name="excluir-conta" />
           </Stack.Protected>
         </Stack>
       )}

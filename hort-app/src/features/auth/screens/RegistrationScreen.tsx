@@ -55,6 +55,7 @@ export default function RegistrationScreen({
     handleSubmit,
     setError,
     setFocus,
+    getFieldState,
     reset,
     formState: { errors },
   } = useForm<RegistrationValues>({
@@ -134,8 +135,16 @@ export default function RegistrationScreen({
     try {
       setFeedback('');
       const names = [...registrationSteps[step]];
-      if (!(await trigger(names, { shouldFocus: true })) || !mounted.current)
+      const valid = await trigger(names);
+      if (!mounted.current) return;
+      if (!valid) {
+        const first = names.find((name) => getFieldState(name).invalid);
+        if (first)
+          requestAnimationFrame(() => {
+            if (mounted.current) setFocus(first);
+          });
         return;
+      }
       Keyboard.dismiss();
       if (step < 2) setStep(step + 1);
       else

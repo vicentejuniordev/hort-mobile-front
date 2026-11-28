@@ -39,6 +39,7 @@ function ResetForm({ credentials }: { credentials: ResetCredentials | null }) {
   const [feedback, setFeedback] = useState('');
   const [busy, setBusy] = useState(false);
   const confirmationInput = useRef<InputRef>(null);
+  const passwordInput = useRef<InputRef>(null);
   const flight = useRef<AbortController | null>(null);
   useEffect(
     () => () => {
@@ -60,6 +61,9 @@ function ResetForm({ credentials }: { credentials: ResetCredentials | null }) {
           fields[name] ??= issue.message;
       }
       setErrors(fields);
+      requestAnimationFrame(() =>
+        (fields.password ? passwordInput : confirmationInput).current?.focus(),
+      );
       return;
     }
     const controller = new AbortController();
@@ -133,6 +137,7 @@ function ResetForm({ credentials }: { credentials: ResetCredentials | null }) {
       ) : (
         <>
           <Input
+            ref={passwordInput}
             label="Nova senha"
             appearance="outlined"
             labelGap={8}

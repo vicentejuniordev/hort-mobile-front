@@ -577,4 +577,22 @@ export class SessionManager {
       'anonymous',
     );
   };
+  accountDeleted = async (generation: number) => {
+    this.assert(generation);
+    this.privateDataCleanupRequired = true;
+    try {
+      await this.invalidate(
+        generation,
+        'Sua conta foi excluída. As sessões foram encerradas em todos os dispositivos.',
+        'anonymous',
+      );
+    } catch (error) {
+      if (this.state.status === 'unavailable')
+        this.update({
+          error:
+            'Sua conta foi excluída, mas ainda é necessário limpar os dados deste aparelho. Tente novamente.',
+        });
+      throw error;
+    }
+  };
 }

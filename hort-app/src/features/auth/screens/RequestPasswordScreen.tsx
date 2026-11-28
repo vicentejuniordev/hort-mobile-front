@@ -2,7 +2,7 @@ import { router } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { Keyboard, Pressable, Text, View } from 'react-native';
 import { Button } from '@/shared/ui/Button';
-import { Input } from '@/shared/ui/Input';
+import { Input, type InputRef } from '@/shared/ui/Input';
 import { passwordRecovery } from '../api';
 import {
   RecoveryLayout,
@@ -17,6 +17,7 @@ export default function RequestPasswordScreen() {
   const [sent, setSent] = useState(false);
   const [busy, setBusy] = useState(false);
   const flight = useRef<AbortController | null>(null);
+  const emailInput = useRef<InputRef>(null);
   useEffect(
     () => () => {
       flight.current?.abort();
@@ -28,6 +29,7 @@ export default function RequestPasswordScreen() {
     const result = recoveryEmailSchema.safeParse({ email });
     if (!result.success) {
       setFieldError(result.error.issues[0].message);
+      requestAnimationFrame(() => emailInput.current?.focus());
       return;
     }
     const controller = new AbortController();
@@ -85,6 +87,7 @@ export default function RequestPasswordScreen() {
       ) : (
         <>
           <Input
+            ref={emailInput}
             label="E-mail"
             appearance="outlined"
             labelGap={8}

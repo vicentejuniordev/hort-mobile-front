@@ -1,6 +1,13 @@
-import { forwardRef, useState, type ReactNode, type ComponentRef } from 'react';
+import {
+  forwardRef,
+  useId,
+  useState,
+  type ReactNode,
+  type ComponentRef,
+} from 'react';
 import {
   StyleSheet,
+  Platform,
   Text,
   TextInput,
   View,
@@ -25,11 +32,23 @@ export const Input = forwardRef<InputRef, Props>(function Input(
     style,
     onFocus,
     onBlur,
+    accessibilityHint,
     ...props
   },
   ref,
 ) {
   const [focused, setFocused] = useState(false);
+  const errorId = useId();
+  const errorDescription =
+    Platform.OS === 'web'
+      ? {
+          'aria-describedby': error ? errorId : undefined,
+          'aria-invalid': !!error,
+        }
+      : {
+          accessibilityHint:
+            [error, accessibilityHint].filter(Boolean).join('. ') || undefined,
+        };
   return (
     <View>
       <Text
@@ -46,7 +65,10 @@ export const Input = forwardRef<InputRef, Props>(function Input(
           accessibilityLabel={label}
           placeholderTextColor={theme.colors.muted}
           underlineColorAndroid="transparent"
+          submitBehavior={props.multiline ? undefined : 'submit'}
+          {...(Platform.OS === 'web' && { blurOnSubmit: false })}
           {...props}
+          {...errorDescription}
           onFocus={(event) => {
             setFocused(true);
             onFocus?.(event);
@@ -67,7 +89,12 @@ export const Input = forwardRef<InputRef, Props>(function Input(
         {!!rightElement && <View style={styles.action}>{rightElement}</View>}
       </View>
       {!!error && (
-        <Text accessibilityRole="alert" style={styles.error}>
+        <Text
+          nativeID={errorId}
+          accessibilityRole="alert"
+          accessibilityLiveRegion="polite"
+          style={styles.error}
+        >
           {error}
         </Text>
       )}
