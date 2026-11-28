@@ -22,6 +22,7 @@ export type RequestOptions = {
   accessToken?: string;
   idempotencyKey?: string;
   signal?: AbortSignal;
+  expectedStatus?: number;
 };
 export type HttpFailure = {
   area:
@@ -139,6 +140,16 @@ export function createHttpClient(
             : 'Solicitação cancelada.',
           0,
           timedOut ? 'timeout' : 'cancelled',
+        );
+      if (
+        response.ok &&
+        options.expectedStatus !== undefined &&
+        response.status !== options.expectedStatus
+      )
+        throw new ApiError(
+          'A API retornou uma confirmação inesperada. Verifique o resultado antes de tentar novamente.',
+          response.status,
+          'invalid_response',
         );
       let data: unknown;
       try {

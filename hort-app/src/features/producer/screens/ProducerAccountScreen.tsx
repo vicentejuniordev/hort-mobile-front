@@ -12,6 +12,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { AccountHeader } from '@/features/account/components/AccountHeader';
 import { ModeSwitch } from '@/features/account/components/ModeSwitch';
+import { DeletionLink } from '@/features/account/components/DeletionLink';
 import { SignOutButton } from '@/features/auth/components/SignOutButton';
 import { authAssets } from '@/features/auth/components/assets';
 import { useFocusedResource } from '@/shared/lib/useFocusedResource';
@@ -173,6 +174,7 @@ export default function ProducerAccountScreen() {
           </Pressable>
           <ModeSwitch />
           <SignOutButton />
+          <DeletionLink />
         </View>
       </ScrollView>
       <NoticeDialog

@@ -16,6 +16,7 @@ import { Button } from '@/shared/ui/Button';
 import { AccountHeader } from '../components/AccountHeader';
 import { accountStyles as common } from '../components/AccountPage';
 import { ModeSwitch } from '../components/ModeSwitch';
+import { DeletionLink } from '../components/DeletionLink';
 
 const loadAccount = (signal: AbortSignal) =>
   sessionManager.refreshAccount(signal);
@@ -91,6 +92,7 @@ export default function AccountScreen() {
         </Pressable>
         <ModeSwitch />
         <SignOutButton />
+        <DeletionLink />
       </View>
     </PublicScreen>
   );

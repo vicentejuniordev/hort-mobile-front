@@ -56,6 +56,27 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/v1/auth/account-deletion/': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Consultar efeitos da exclusão definitiva */
+    get: operations['auth_account_deletion_retrieve'];
+    put?: never;
+    /**
+     * Excluir definitivamente a própria conta
+     * @description Requer senha atual, confirmação EXCLUIR e versão atual da política. Execução imediata e atômica; revoga todas as sessões. Não repetir automaticamente após perda da resposta.
+     */
+    post: operations['auth_account_deletion_create'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/v1/auth/login/': {
     parameters: {
       query?: never;
@@ -560,6 +581,11 @@ export interface components {
       readonly nome: string;
       readonly itens: components['schemas']['ItemCatalogo'][];
     };
+    /**
+     * @description * `EXCLUIR` - EXCLUIR
+     * @enum {string}
+     */
+    ConfirmacaoEnum: 'EXCLUIR';
     ContratarAssinaturaInput: {
       plano: number;
       programacoes: components['schemas']['EntregaProgramadaInput'][];
@@ -613,6 +639,11 @@ export interface components {
     };
     ErroDominio: {
       error: components['schemas']['DetalheErroDominio'];
+    };
+    ExcluirContaInput: {
+      password: string;
+      confirmacao: components['schemas']['ConfirmacaoEnum'];
+      versao: string;
     };
     HortalicaCesta: {
       readonly id: number;
@@ -846,6 +877,17 @@ export interface components {
       readonly valor: string;
       readonly cestas: components['schemas']['CestaCatalogo'][];
     };
+    PoliticaExclusao: {
+      versao: string;
+      prazo: components['schemas']['PrazoEnum'];
+      efeitos: string[];
+      retencao: string;
+    };
+    /**
+     * @description * `imediato` - imediato
+     * @enum {string}
+     */
+    PrazoEnum: 'imediato';
     Product: {
       readonly id: number;
       readonly produtor: number | null;
@@ -1050,6 +1092,47 @@ export interface operations {
         content: {
           'application/json': components['schemas']['ErroDominio'];
         };
+      };
+    };
+  };
+  auth_account_deletion_retrieve: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['PoliticaExclusao'];
+        };
+      };
+    };
+  };
+  auth_account_deletion_create: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['ExcluirContaInput'];
+      };
+    };
+    responses: {
+      /** @description No response body */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
       };
     };
   };

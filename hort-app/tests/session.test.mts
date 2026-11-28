@@ -818,6 +818,47 @@ test('modo inicial deriva dos perfis atuais e não é persistido com as credenci
   assert.equal(h.manager.getSnapshot().session?.mode, 'produtor');
   assert.equal(JSON.parse(h.disk.value!).mode, undefined);
 });
+
+test('exclusão confirmada limpa a sessão sem tentar logout ou refresh da conta removida', async () => {
+  const h = harness();
+  await h.login();
+  const generation = h.manager.getSnapshot().session!.generation;
+  await h.manager.accountDeleted(generation);
+  assert.equal(h.disk.value, null);
+  assert.equal(h.manager.getSnapshot().status, 'anonymous');
+  assert.match(h.manager.getSnapshot().notice, /conta foi excluída/);
+  assert.equal(h.count('auth/logout/'), 0);
+  assert.equal(h.count('auth/refresh/'), 0);
+});
+
+test('confirmação antiga de exclusão não remove a sessão de um login novo', async () => {
+  const h = harness();
+  await h.login();
+  const generation = h.manager.getSnapshot().session!.generation;
+  await h.manager.signOut();
+  await h.login();
+  const saved = h.disk.value;
+  await assert.rejects(h.manager.accountDeleted(generation), {
+    code: 'cancelled',
+  });
+  assert.equal(h.disk.value, saved);
+  assert.equal(h.manager.getSnapshot().status, 'authenticated');
+});
+
+test('falha na limpeza após exclusão impede acesso até a limpeza explícita', async () => {
+  const h = harness();
+  await h.login();
+  h.disk.failClear = true;
+  await assert.rejects(
+    h.manager.accountDeleted(h.manager.getSnapshot().session!.generation),
+  );
+  assert.equal(h.manager.getSnapshot().status, 'unavailable');
+  assert.match(h.manager.getSnapshot().error, /conta foi excluída/);
+  await assert.rejects(h.manager.request('private/'));
+  h.disk.failClear = false;
+  await h.manager.bootstrap();
+  assert.equal(h.disk.value, null);
+});
 test('alternância consulta /me e conserva o mesmo par de tokens', async () => {
   const h = harness();
   h.handle(async (path, options) =>
