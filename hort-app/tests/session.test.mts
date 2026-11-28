@@ -1,7 +1,11 @@
 import assert from 'node:assert/strict';
 import { setImmediate } from 'node:timers/promises';
 import { test } from 'node:test';
-import { ApiError, type RequestOptions } from '../src/shared/api/http.ts';
+import {
+  ApiError,
+  createHttpClient,
+  type RequestOptions,
+} from '../src/shared/api/http.ts';
 import {
   SessionManager,
   type SessionStorage,
@@ -82,6 +86,118 @@ function harness() {
     login: () => manager.signIn(user.email, ' Test password!42 '),
   };
 }
+
+for (const status of [401, 502, 503]) {
+  test(`HTML ${status} de infraestrutura preserva sessão e não inicia refresh`, async () => {
+    const h = harness();
+    await h.login();
+    const stored = h.disk.value;
+    h.handle(
+      createHttpClient(
+        identity,
+        async () => new Response('<html>proxy</html>', { status }),
+      ),
+    );
+    await assert.rejects(h.manager.request('private/'), {
+      code: 'invalid_response',
+    });
+    assert.equal(h.count('auth/refresh/'), 0);
+    assert.equal(h.disk.value, stored);
+    assert.equal(h.manager.getSnapshot().status, 'authenticated');
+    h.handle(h.fallback);
+    await h.manager.request('private/');
+  });
+}
+
+test('HTML 401 após refresh não expira novamente a sessão', async () => {
+  const h = harness();
+  await h.login();
+  h.handle(async (path, options) => {
+    if (path === 'auth/refresh/') return rotated;
+    if (options.accessToken === pair.access) throw unauthorized();
+    throw new ApiError('Resposta inválida.', 401, 'invalid_response');
+  });
+  await assert.rejects(h.manager.request('private/'), {
+    code: 'invalid_response',
+  });
+  assert.equal(h.count('auth/refresh/'), 1);
+  assert.equal(h.manager.getSnapshot().status, 'authenticated');
+  assert.deepEqual(JSON.parse(h.disk.value!).tokens, rotated);
+});
+
+test('401 tardio de solicitação cancelada não inicia refresh', async () => {
+  const h = harness();
+  await h.login();
+  const controller = new AbortController();
+  h.handle(async () => {
+    controller.abort();
+    throw unauthorized();
+  });
+  await assert.rejects(
+    h.manager.request('private/', { signal: controller.signal }),
+    { code: 'cancelled' },
+  );
+  assert.equal(h.count('auth/refresh/'), 0);
+  assert.equal(h.manager.getSnapshot().status, 'authenticated');
+});
+
+for (const outcome of ['success', '401'] as const) {
+  test(`troca de modo e volta descarta resposta ${outcome} da revisão antiga`, async () => {
+    const h = harness();
+    const pending = deferred();
+    h.handle(async (path, options) => {
+      if (path === 'private/') {
+        await pending.promise;
+        if (outcome === '401') throw unauthorized();
+        return { private: true };
+      }
+      if (path === 'auth/me/')
+        return { ...user, perfis: ['cliente', 'produtor'] };
+      return h.fallback(path, options);
+    });
+    await h.login();
+    const read = h.manager.request('private/');
+    const rejected = assert.rejects(read, { code: 'cancelled' });
+    await h.manager.selectMode('produtor');
+    await h.manager.selectMode('cliente');
+    pending.resolve();
+    await rejected;
+    assert.equal(h.count('auth/refresh/'), 0);
+    assert.equal(h.manager.getSnapshot().session?.mode, 'cliente');
+    await h.manager.request('auth/me/');
+  });
+}
+
+test('troca de modo durante refresh preserva rotação e cancela apenas a requisição antiga', async () => {
+  const h = harness();
+  const entered = deferred();
+  const release = deferred();
+  h.handle(async (path, options) => {
+    if (path === 'auth/me/')
+      return { ...user, perfis: ['cliente', 'produtor'] };
+    if (path === 'auth/refresh/') {
+      entered.resolve();
+      await release.promise;
+      return rotated;
+    }
+    if (path === 'private/' && options.accessToken === pair.access)
+      throw unauthorized();
+    return h.fallback(path, options);
+  });
+  await h.login();
+  const read = h.manager.request('private/');
+  const rejected = assert.rejects(read, { code: 'cancelled' });
+  await entered.promise;
+  await h.manager.selectMode('produtor');
+  release.resolve();
+  await rejected;
+  assert.equal(h.count('private/'), 1);
+  assert.equal(h.count('auth/refresh/'), 1);
+  assert.equal(h.manager.getSnapshot().session?.mode, 'produtor');
+  assert.deepEqual(JSON.parse(h.disk.value!).tokens, rotated);
+  await h.manager.request('private/');
+  assert.equal(h.count('auth/refresh/'), 1);
+});
 
 test('persiste um par completo, sem senha/perfil, e restaura perfis atuais por /me', async () => {
   const h = harness();

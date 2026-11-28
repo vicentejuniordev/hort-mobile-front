@@ -23,6 +23,43 @@ export type RequestOptions = {
   idempotencyKey?: string;
   signal?: AbortSignal;
 };
+export type HttpFailure = {
+  area:
+    | 'auth'
+    | 'catalog'
+    | 'subscriptions'
+    | 'products'
+    | 'plans'
+    | 'addresses'
+    | 'other';
+  method: NonNullable<RequestOptions['method']>;
+  status: number;
+  kind: 'network_error' | 'timeout' | 'invalid_response' | 'http_error';
+};
+export type FailureReporter = (failure: HttpFailure) => void;
+
+function failureArea(path: string): HttpFailure['area'] {
+  const resource = path.split('/')[0];
+  switch (resource) {
+    case 'auth':
+      return 'auth';
+    case 'catalogo-planos':
+      return 'catalog';
+    case 'assinaturas':
+    case 'programacoes':
+      return 'subscriptions';
+    case 'products':
+      return 'products';
+    case 'planos':
+    case 'cestas':
+    case 'itens-cesta':
+      return 'plans';
+    case 'enderecos':
+      return 'addresses';
+    default:
+      return 'other';
+  }
+}
 const isObject = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null;
 
@@ -30,6 +67,7 @@ export function createHttpClient(
   baseUrl: () => string,
   transport: typeof fetch = fetch,
   timeoutMs = 15000,
+  reportFailure: FailureReporter = () => {},
 ) {
   return async function request<T>(
     path: string,
@@ -38,6 +76,8 @@ export function createHttpClient(
     if (
       !path ||
       path.startsWith('/') ||
+      path.includes('\\') ||
+      path.includes('#') ||
       path.includes('..') ||
       path.includes(':')
     ) {
@@ -55,17 +95,23 @@ export function createHttpClient(
         'configuration_error',
       );
     }
-    const url = new URL(path, baseUrl());
+    const base = new URL(baseUrl());
+    const url = new URL(path, base);
+    if (url.origin !== base.origin || !url.pathname.startsWith(base.pathname)) {
+      throw new ApiError('Caminho de API inválido.', 0, 'configuration_error');
+    }
     const controller = new AbortController();
     let timedOut = false;
     const abort = () => controller.abort();
     options.signal?.addEventListener('abort', abort, { once: true });
     if (options.signal?.aborted) abort();
     const timer = setTimeout(() => {
-      timedOut = true;
+      if (!controller.signal.aborted) timedOut = true;
       controller.abort();
     }, timeoutMs);
     try {
+      if (controller.signal.aborted)
+        throw new ApiError('Solicitação cancelada.', 0, 'cancelled');
       const response = await transport(url.toString(), {
         method: options.method ?? 'GET',
         signal: controller.signal,
@@ -86,6 +132,14 @@ export function createHttpClient(
         }),
       });
       const text = await response.text();
+      if (controller.signal.aborted)
+        throw new ApiError(
+          timedOut
+            ? 'A API demorou para responder. Tente novamente.'
+            : 'Solicitação cancelada.',
+          0,
+          timedOut ? 'timeout' : 'cancelled',
+        );
       let data: unknown;
       try {
         data = text ? JSON.parse(text) : undefined;
@@ -110,20 +164,40 @@ export function createHttpClient(
       }
       return data as T;
     } catch (error) {
-      if (error instanceof ApiError) throw error;
-      if (timedOut)
-        throw new ApiError(
-          'A API demorou para responder. Tente novamente.',
-          0,
-          'timeout',
-        );
-      if (controller.signal.aborted)
-        throw new ApiError('Solicitação cancelada.', 0, 'cancelled');
-      throw new ApiError(
-        'Não foi possível conectar à API. Verifique sua conexão.',
-        0,
-        'network_error',
-      );
+      const failure =
+        error instanceof ApiError
+          ? error
+          : timedOut
+            ? new ApiError(
+                'A API demorou para responder. Tente novamente.',
+                0,
+                'timeout',
+              )
+            : controller.signal.aborted
+              ? new ApiError('Solicitação cancelada.', 0, 'cancelled')
+              : new ApiError(
+                  'Não foi possível conectar à API. Verifique sua conexão.',
+                  0,
+                  'network_error',
+                );
+      if (failure.code !== 'cancelled') {
+        try {
+          reportFailure({
+            area: failureArea(path),
+            method: options.method ?? 'GET',
+            status: failure.status,
+            kind:
+              failure.code === 'network_error' ||
+              failure.code === 'timeout' ||
+              failure.code === 'invalid_response'
+                ? failure.code
+                : 'http_error',
+          });
+        } catch {
+          // Diagnostics must never interfere with requests or safe replay.
+        }
+      }
+      throw failure;
     } finally {
       clearTimeout(timer);
       options.signal?.removeEventListener('abort', abort);
