@@ -7,6 +7,7 @@ import {
   Keyboard,
   KeyboardAvoidingView,
   Pressable,
+  Platform,
   ScrollView,
   StyleSheet,
   Switch,
@@ -43,6 +44,7 @@ export default function ProductFormScreen({ id }: { id?: number | null }) {
   const resource = useFocusedResource(load);
   const writer = useProductWriter();
   const [feedback, setFeedback] = useState('');
+  const serverFieldRef = useRef<keyof ProductForm | null>(null);
   const [uncertain, setUncertain] = useState(false);
   const [missing, setMissing] = useState(false);
   const [done, setDone] = useState(false);
@@ -52,6 +54,7 @@ export default function ProductFormScreen({ id }: { id?: number | null }) {
     reset,
     handleSubmit,
     setError,
+    setFocus,
     formState: { errors, isDirty },
   } = useForm<ProductForm>({
     defaultValues: emptyProduct,
@@ -60,6 +63,12 @@ export default function ProductFormScreen({ id }: { id?: number | null }) {
   useEffect(() => {
     if (resource.data && !isDirty) reset(productForm(resource.data));
   }, [resource.data, reset, isDirty]);
+  useEffect(() => {
+    if (serverFieldRef.current && !writer.busy) {
+      setFocus(serverFieldRef.current);
+      serverFieldRef.current = null;
+    }
+  }, [feedback, writer.busy, setFocus]);
   const back = () => router.dismissTo('/(produtor)/produtos');
   const unavailable =
     id === null ||
@@ -79,8 +88,10 @@ export default function ProductFormScreen({ id }: { id?: number | null }) {
     } catch (error) {
       if ((error as { code?: string })?.code === 'cancelled') return;
       const failure = productFailure(error, true);
-      for (const [name, message] of Object.entries(failure.fields))
+      const fields = Object.entries(failure.fields);
+      for (const [name, message] of fields)
         setError(name as keyof ProductForm, { type: 'server', message });
+      serverFieldRef.current = (fields[0]?.[0] as keyof ProductForm) ?? null;
       setUncertain(failure.uncertain);
       setMissing(failure.missing);
       setFeedback(failure.message);
@@ -93,7 +104,10 @@ export default function ProductFormScreen({ id }: { id?: number | null }) {
       edges={['top', 'left', 'right', 'bottom']}
       style={styles.screen}
     >
-      <KeyboardAvoidingView behavior="height" style={styles.flex}>
+      <KeyboardAvoidingView
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+        style={styles.flex}
+      >
         <ScrollView
           contentContainerStyle={styles.scroll}
           keyboardShouldPersistTaps="handled"
@@ -180,6 +194,7 @@ export default function ProductFormScreen({ id }: { id?: number | null }) {
                       name="category"
                       render={({ field }) => (
                         <ProductSelect
+                          ref={field.ref}
                           label="Categoria"
                           value={field.value}
                           onChange={field.onChange}
@@ -204,6 +219,7 @@ export default function ProductFormScreen({ id }: { id?: number | null }) {
                           name="unit"
                           render={({ field }) => (
                             <ProductSelect
+                              ref={field.ref}
                               unit
                               label="Unidade de Venda"
                               value={field.value}
@@ -232,7 +248,6 @@ export default function ProductFormScreen({ id }: { id?: number | null }) {
                               keyboardType="decimal-pad"
                               maxLength={11}
                               error={errors.price?.message}
-                              style={styles.priceInput}
                             />
                           )}
                         />
@@ -380,7 +395,6 @@ const styles = StyleSheet.create({
   },
   priceRow: { flexDirection: 'row', gap: 20, flexWrap: 'wrap' },
   half: { flex: 1, minWidth: 105 },
-  priceInput: { minHeight: 36.536 },
   available: {
     flexDirection: 'row',
     alignItems: 'center',

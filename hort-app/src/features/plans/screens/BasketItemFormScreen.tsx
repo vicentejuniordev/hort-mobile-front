@@ -1,6 +1,6 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { useState } from 'react';
-import { Keyboard, Text } from 'react-native';
+import { useEffect, useRef, useState, type ComponentRef } from 'react';
+import { Keyboard, Text, TextInput } from 'react-native';
 import { CatalogState } from '@/features/catalog/components/CatalogState';
 import { catalogId, offerMoney } from '@/features/catalog/presentation';
 import { ProductInput } from '@/features/products/components/ProductControls';
@@ -55,6 +55,10 @@ export default function BasketItemFormScreen({
     edit ? (item.data?.hortalica ?? null) : (selected?.id ?? null),
   );
   const command = usePlanCommand();
+  const quantityRef = useRef<ComponentRef<typeof TextInput>>(null);
+  useEffect(() => {
+    if (command.failure?.fields.quantidade) quantityRef.current?.focus();
+  }, [command.failure]);
   const fallback =
     id && basketId
       ? {
@@ -141,6 +145,7 @@ export default function BasketItemFormScreen({
               </Text>
             )}
             <ProductInput
+              ref={quantityRef}
               largeLabel
               label={`Quantidade${product.data ? ` (${units.find((unit) => unit.value === product.data.unit)?.label})` : ''}`}
               value={quantity}

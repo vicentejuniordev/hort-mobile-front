@@ -22,7 +22,10 @@ export function PlanPage({
   back = true,
 }: PropsWithChildren<{ back?: boolean }>) {
   return (
-    <SafeAreaView edges={['top', 'left', 'right']} style={styles.screen}>
+    <SafeAreaView
+      edges={['top', 'left', 'right', 'bottom']}
+      style={styles.screen}
+    >
       <View style={styles.page}>
         <AccountHeader back={back} fallback="/(produtor)/planos" />
         {children}
@@ -37,7 +40,10 @@ export function PlanFormFrame({
   basket = false,
 }: PropsWithChildren<{ title: string; fallback: Href; basket?: boolean }>) {
   return (
-    <SafeAreaView style={styles.screen} edges={['top', 'left', 'right']}>
+    <SafeAreaView
+      style={styles.screen}
+      edges={['top', 'left', 'right', 'bottom']}
+    >
       <KeyboardAvoidingView
         style={{ flex: 1 }}
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
