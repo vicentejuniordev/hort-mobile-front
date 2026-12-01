@@ -90,7 +90,7 @@ jobs:
         with:
           repository: vicentejuniordev/hort-backend
           token: ${{ secrets.HORT_BACKEND_READ_TOKEN }}
-          ref: 62e0ae842e5f6b1029fbede8abcb522472ffc075
+          ref: 37070c154c6a09ee0b0a415b25fc53e107156273
           path: offer-e2e-backend
           persist-credentials: false
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
