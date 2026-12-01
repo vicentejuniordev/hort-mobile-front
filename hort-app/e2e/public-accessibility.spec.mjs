@@ -27,6 +27,23 @@ test('login associa erros aos campos e permite corrigir pelo teclado', async ({
   await expect(
     page.getByRole('button', { name: 'Mostrar senha' }),
   ).toBeEnabled();
+  // Native Web's on-drag mode also dismisses on programmatic scrolling.
+  // Error focus can itself scroll this small viewport; keep the field focused.
+  await password.evaluate(async (input) => {
+    let scroller = input.parentElement;
+    while (scroller && scroller.scrollHeight <= scroller.clientHeight)
+      scroller = scroller.parentElement;
+    if (!scroller) throw new Error('Esperada uma tela rolável.');
+    await new Promise((resolve) => {
+      scroller.addEventListener(
+        'scroll',
+        () => requestAnimationFrame(() => requestAnimationFrame(resolve)),
+        { once: true },
+      );
+      scroller.scrollTop = scroller.scrollTop > 0 ? 0 : scroller.scrollHeight;
+    });
+  });
+  await expect(password).toBeFocused();
   expect(loginRequests).toBe(0);
 });
 

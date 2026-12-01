@@ -32,7 +32,9 @@ Fonte enviada: commit `14a88ab48da799ba869b43940e725db1c973897b`. Perfil `previe
 
 [Build EAS](https://expo.dev/accounts/vicentedev/projects/hort-app/builds/d4f6e487-c81a-40e5-aa15-3b8636dff026).
 
-Verificações locais: lint, TypeScript, 210 testes unitários, contrato/tipos sincronizados, Prettier e Expo Doctor 20/20. As capturas passaram em execução dedicada. Na primeira execução completa houve falha de foco ao pressionar Enter no login; o mesmo teste passou nas três repetições isoladas, sem mudança de código. Na nova execução completa em ambiente limpo, as 13 jornadas passaram (1,1 minuto). A captura opt-in foi ignorada nessa execução, pois já havia passado separadamente. A falha inicial permanece registrada como ocorrência intermitente; a repetição não comprova sua causa.
+Verificações locais: lint, TypeScript, 210 testes unitários, contrato/tipos sincronizados, Prettier e Expo Doctor 20/20. As capturas passaram em execução dedicada. As 13 jornadas passaram em uma execução local completa.
+
+O CI remoto depois expôs uma perda intermitente de foco no CPF; houve também uma ocorrência local no login. A reprodução controlada confirmou a causa: `keyboardDismissMode="on-drag"` do React Native Web dispara blur em rolagens programáticas, inclusive as causadas pelo foco de erro. O teste ampliado falhou antes do ajuste e passou nas três repetições após configurar `none` somente para web no `PublicScreen`. Android/iOS conservam `on-drag`. [Código do RN Web 0.21.4](https://github.com/necolas/react-native-web/blob/0.21.4/packages/react-native-web/src/exports/ScrollView/index.js). A regressão completa e o CI foram acionados novamente. A fonte do APK informada acima precede esse ajuste exclusivo da web; o comportamento nativo é o mesmo.
 
 ## Pendências de aceite
 

@@ -26,7 +26,7 @@ export function PublicScreen({
       >
         <ScrollView
           keyboardShouldPersistTaps="handled"
-          keyboardDismissMode="on-drag"
+          keyboardDismissMode={Platform.OS === 'web' ? 'none' : 'on-drag'}
           contentContainerStyle={[styles.content, contentStyle]}
         >
           {children}
