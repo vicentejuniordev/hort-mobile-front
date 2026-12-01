@@ -137,6 +137,7 @@ function CheckoutFlow({
       }
     } catch (error) {
       setLocalError(checkoutFailure(error).message);
+      onStep();
     }
   }
   async function confirm() {
@@ -234,7 +235,11 @@ function CheckoutFlow({
         </View>
       )}
       {!!localError && (
-        <Text accessibilityRole="alert" style={ui.error}>
+        <Text
+          accessibilityRole="alert"
+          accessibilityLiveRegion="polite"
+          style={ui.error}
+        >
           {localError}
         </Text>
       )}

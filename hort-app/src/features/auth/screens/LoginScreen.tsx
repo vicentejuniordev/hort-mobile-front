@@ -10,7 +10,6 @@ import { Input, type InputRef } from '@/shared/ui/Input';
 import { PublicScreen } from '@/shared/ui/PublicScreen';
 import { authAssets } from '../components/assets';
 import { BackButton } from '../components/BackButton';
-import { SocialAccess } from '../components/SocialAccess';
 import { checkHealth } from '../api';
 
 type Errors = { email?: string; password?: string };
@@ -210,14 +209,6 @@ export default function LoginScreen() {
             <Text style={styles.signupLinkText}>Cadastre-se</Text>
           </Pressable>
         </View>
-        <View style={styles.socialSection}>
-          <View style={styles.divider}>
-            <View style={styles.line} />
-            <Text style={styles.dividerText}>Outras formas de acesso</Text>
-            <View style={styles.line} />
-          </View>
-          <SocialAccess outlined disabled={busy} />
-        </View>
         {__DEV__ && (
           <Pressable
             accessibilityRole="button"
@@ -315,18 +306,6 @@ const styles = StyleSheet.create({
     lineHeight: 22,
     color: theme.colors.primary,
     includeFontPadding: false,
-  },
-  socialSection: { marginTop: 24, gap: 16 },
-  divider: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  line: { height: 1, flex: 1, backgroundColor: theme.colors.divider },
-  dividerText: {
-    fontFamily: theme.fonts.regular,
-    fontSize: 12,
-    lineHeight: 20,
-    color: theme.colors.textSecondary,
-    includeFontPadding: false,
-    flexShrink: 1,
-    textAlign: 'center',
   },
   diagnostics: {
     minHeight: 48,

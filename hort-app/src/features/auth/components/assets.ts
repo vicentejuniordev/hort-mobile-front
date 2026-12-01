@@ -1,9 +1,6 @@
 export const authAssets = {
   logo: require('../../../../assets/brand/hort-logo.png'),
   leaves: require('../../../../assets/brand/leaves.svg'),
-  google: require('../../../../assets/auth/google.png'),
-  whatsapp: require('../../../../assets/auth/whatsapp.png'),
-  facebook: require('../../../../assets/auth/facebook.png'),
   back: require('../../../../assets/auth/arrow-back.svg'),
   circleBack: require('../../../../assets/auth/arrow-circle.svg'),
   customer: require('../../../../assets/auth/customer.png'),

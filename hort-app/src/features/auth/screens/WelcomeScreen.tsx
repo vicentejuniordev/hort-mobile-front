@@ -12,7 +12,6 @@ import { theme } from '@/shared/theme/tokens';
 import { Button } from '@/shared/ui/Button';
 import { PublicScreen } from '@/shared/ui/PublicScreen';
 import { authAssets } from '../components/assets';
-import { SocialAccess } from '../components/SocialAccess';
 export default function WelcomeScreen() {
   const { height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
@@ -30,7 +29,7 @@ export default function WelcomeScreen() {
           Seja bem-vindo(a) ao Hort
         </Text>
         <Text style={styles.description}>
-          Peça alimentos orgânicos e frescos direto de produtores locais.
+          Conheça planos de alimentos frescos de produtores locais.
         </Text>
       </View>
       <Button
@@ -48,7 +47,6 @@ export default function WelcomeScreen() {
           <Text style={styles.loginText}>Faça Login</Text>
         </Pressable>
       </View>
-      <SocialAccess compact />
       <View style={styles.bottomSpace} />
     </PublicScreen>
   );

@@ -77,7 +77,11 @@ try {
   if (!ready) throw new Error('API E2E não iniciou.');
   browser = spawn(
     process.execPath,
-    [resolve('node_modules/@playwright/test/cli.js'), 'test'],
+    [
+      resolve('node_modules/@playwright/test/cli.js'),
+      'test',
+      ...process.argv.slice(2),
+    ],
     { env, stdio: 'inherit' },
   );
   const [code] = await once(browser, 'exit');
