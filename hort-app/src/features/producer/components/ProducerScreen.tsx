@@ -65,12 +65,6 @@ export const producerStyles = StyleSheet.create({
     padding: 20,
     gap: 12,
   },
-  notice: {
-    padding: 20,
-    borderRadius: 12,
-    backgroundColor: theme.colors.profileBackground,
-    gap: 8,
-  },
 });
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: theme.colors.surface },

@@ -32,6 +32,7 @@ export default function BasketFormScreen({ edit = false }: { edit?: boolean }) {
   const {
     control,
     reset,
+    setFocus,
     handleSubmit,
     formState: { errors, isDirty },
   } = useForm<{ nome: string }>({
@@ -41,6 +42,9 @@ export default function BasketFormScreen({ edit = false }: { edit?: boolean }) {
   useEffect(() => {
     if (edit && query.data && !isDirty) reset({ nome: query.data.nome });
   }, [edit, query.data, reset, isDirty]);
+  useEffect(() => {
+    if (command.failure?.fields.nome) setFocus('nome');
+  }, [command.failure, setFocus]);
   const wrongPlan = edit && query.data && !basketBelongsToPlan(query.data, id);
   const blocked =
     command.busy ||

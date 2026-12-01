@@ -23,6 +23,7 @@ export default function PlanFormScreen({ edit = false }: { edit?: boolean }) {
   const {
     control,
     reset,
+    setFocus,
     handleSubmit,
     formState: { errors, isDirty },
   } = useForm<PlanForm>({
@@ -37,6 +38,12 @@ export default function PlanFormScreen({ edit = false }: { edit?: boolean }) {
         periodicidade_semanal: String(query.data.periodicidade_semanal),
       });
   }, [edit, query.data, reset, isDirty]);
+  useEffect(() => {
+    const field = (
+      ['nome', 'categoria', 'periodicidade_semanal'] as const
+    ).find((name) => command.failure?.fields[name]);
+    if (field) setFocus(field);
+  }, [command.failure, setFocus]);
   const blocked =
     command.busy ||
     !!command.failure?.uncertain ||

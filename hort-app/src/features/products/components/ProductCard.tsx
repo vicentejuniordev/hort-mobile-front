@@ -76,7 +76,8 @@ export function ProductCard({
 }
 const styles = StyleSheet.create({
   card: {
-    width: 189,
+    width: '100%',
+    maxWidth: 480,
     minHeight: 106.981,
     paddingHorizontal: 12,
     paddingTop: 14.26,
@@ -96,16 +97,16 @@ const styles = StyleSheet.create({
   icon: { width: 15.453, height: 15.453, flexShrink: 0 },
   name: {
     fontFamily: theme.fonts.medium,
-    fontSize: 12.958,
-    lineHeight: 21.396,
+    fontSize: 16,
+    lineHeight: 24,
     color: '#000000',
     flexShrink: 1,
     includeFontPadding: false,
   },
   text: {
     fontFamily: theme.fonts.regular,
-    fontSize: 11.781,
-    lineHeight: 17.67,
+    fontSize: 14,
+    lineHeight: 22,
     color: '#4E524C',
     paddingLeft: 21,
     includeFontPadding: false,
@@ -113,13 +114,18 @@ const styles = StyleSheet.create({
   value: { color: '#000000' },
   status: {
     fontFamily: theme.fonts.medium,
-    fontSize: 9.5,
-    lineHeight: 15,
+    fontSize: 14,
+    lineHeight: 22,
     color: theme.colors.primary,
     paddingLeft: 21,
   },
   inactive: { color: theme.colors.muted },
-  actions: { flexDirection: 'row', justifyContent: 'center', gap: 8 },
+  actions: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'center',
+    gap: 8,
+  },
   target: { minHeight: 48, minWidth: 62, justifyContent: 'center' },
   edit: {
     minHeight: 20.897,
@@ -143,15 +149,15 @@ const styles = StyleSheet.create({
   },
   editText: {
     fontFamily: theme.fonts.footer,
-    fontSize: 8.451,
-    lineHeight: 12.67,
+    fontSize: 14,
+    lineHeight: 22,
     color: '#FFFFFF',
     includeFontPadding: false,
   },
   deleteText: {
     fontFamily: theme.fonts.footer,
-    fontSize: 8.097,
-    lineHeight: 12.15,
+    fontSize: 14,
+    lineHeight: 22,
     color: '#FC3134',
     includeFontPadding: false,
   },

@@ -68,7 +68,7 @@ export default function ProductListScreen() {
           data={products}
           keyExtractor={(item) => String(item.id)}
           renderItem={({ item }) => (
-            <View style={columns === 1 ? styles.single : undefined}>
+            <View style={columns === 1 ? styles.single : styles.column}>
               <ProductCard
                 product={item}
                 disabled={writer.busy || uncertain || query.isRefetching}
@@ -235,14 +235,16 @@ export default function ProductListScreen() {
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: '#FFFFFF' },
   page: { flex: 1, width: '100%', maxWidth: 480, alignSelf: 'center' },
-  list: { flexGrow: 1, paddingHorizontal: 2, paddingBottom: 24, gap: 16 },
-  single: { alignItems: 'center' },
+  list: { flexGrow: 1, paddingHorizontal: 8, paddingBottom: 24, gap: 16 },
+  single: { width: '100%', paddingHorizontal: 16 },
+  column: { flex: 1, minWidth: 0 },
   row: { justifyContent: 'center', gap: 6 },
   tools: { width: '100%', paddingHorizontal: 32, gap: 8, marginBottom: 4 },
   titleRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+    flexWrap: 'wrap',
     gap: 8,
   },
   title: {
@@ -279,8 +281,8 @@ const styles = StyleSheet.create({
   },
   addText: {
     fontFamily: theme.fonts.bold,
-    fontSize: 8.454,
-    lineHeight: 13,
+    fontSize: 14,
+    lineHeight: 22,
     color: '#FFFFFF',
     textAlign: 'center',
     includeFontPadding: false,

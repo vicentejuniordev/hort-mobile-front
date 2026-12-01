@@ -1,7 +1,9 @@
 import { Image } from 'expo-image';
-import { forwardRef, useRef, useState, type ComponentRef } from 'react';
+import { forwardRef, useId, useRef, useState, type ComponentRef } from 'react';
 import {
   Modal,
+  Platform,
+  ScrollView,
   Keyboard,
   Pressable,
   StyleSheet,
@@ -13,26 +15,26 @@ import {
 import { theme } from '@/shared/theme/tokens';
 
 export const productControlStyles = StyleSheet.create({
-  largeLabel: { fontSize: 11.038, lineHeight: 17 },
+  largeLabel: { fontSize: 14, lineHeight: 22 },
   label: {
     fontFamily: theme.fonts.medium,
-    fontSize: 9.97,
-    lineHeight: 15,
+    fontSize: 14,
+    lineHeight: 22,
     color: '#2D7A33',
     includeFontPadding: false,
   },
   field: { gap: 2 },
   target: { minHeight: 48, justifyContent: 'center' },
   input: {
-    minHeight: 33,
+    minHeight: 48,
     width: '100%',
     borderWidth: 1,
     borderColor: '#AABCA2',
     borderRadius: 5,
     backgroundColor: '#FFFFFF',
     fontFamily: theme.fonts.regular,
-    fontSize: 11.038,
-    lineHeight: 17,
+    fontSize: 16,
+    lineHeight: 24,
     color: '#000000',
     paddingHorizontal: 12,
     paddingVertical: 7,
@@ -40,8 +42,8 @@ export const productControlStyles = StyleSheet.create({
   },
   error: {
     fontFamily: theme.fonts.medium,
-    fontSize: 11,
-    lineHeight: 17,
+    fontSize: 13,
+    lineHeight: 24,
     color: theme.colors.error,
   },
 });
@@ -49,9 +51,10 @@ export const ProductInput = forwardRef<
   ComponentRef<typeof TextInput>,
   TextInputProps & { label: string; error?: string; largeLabel?: boolean }
 >(function ProductInput(
-  { label, error, style, largeLabel, ...props },
+  { label, error, style, largeLabel, accessibilityHint, ...props },
   forwarded,
 ) {
+  const errorId = useId();
   const ref = useRef<ComponentRef<typeof TextInput> | null>(null);
   return (
     <View style={productControlStyles.field}>
@@ -70,7 +73,19 @@ export const ProductInput = forwardRef<
         style={productControlStyles.target}
       >
         <TextInput
+          submitBehavior={props.multiline ? undefined : 'submit'}
+          {...(Platform.OS === 'web' && { blurOnSubmit: false })}
           {...props}
+          {...(Platform.OS === 'web'
+            ? {
+                'aria-describedby': error ? errorId : undefined,
+                'aria-invalid': !!error,
+              }
+            : {
+                accessibilityHint:
+                  [error, accessibilityHint].filter(Boolean).join('. ') ||
+                  undefined,
+              })}
           accessibilityLabel={label}
           ref={(node) => {
             ref.current = node;
@@ -86,30 +101,34 @@ export const ProductInput = forwardRef<
         />
       </Pressable>
       {error && (
-        <Text accessibilityRole="alert" style={productControlStyles.error}>
+        <Text
+          nativeID={errorId}
+          accessibilityRole="alert"
+          accessibilityLiveRegion="polite"
+          style={productControlStyles.error}
+        >
           {error}
         </Text>
       )}
     </View>
   );
 });
-export function ProductSelect({
-  label,
-  value,
-  onChange,
-  options,
-  error,
-  disabled,
-  unit = false,
-}: {
-  label: string;
-  value: string;
-  onChange: (value: string) => void;
-  options: { label: string; value: string }[];
-  error?: string;
-  disabled: boolean;
-  unit?: boolean;
-}) {
+export const ProductSelect = forwardRef<
+  ComponentRef<typeof Pressable>,
+  {
+    label: string;
+    value: string;
+    onChange: (value: string) => void;
+    options: { label: string; value: string }[];
+    error?: string;
+    disabled: boolean;
+    unit?: boolean;
+  }
+>(function ProductSelect(
+  { label, value, onChange, options, error, disabled, unit = false },
+  forwarded,
+) {
+  const errorId = useId();
   const [open, setOpen] = useState(false);
   const selected =
     options.find((item) => item.value === value)?.label ??
@@ -125,6 +144,13 @@ export function ProductSelect({
         {label}
       </Text>
       <Pressable
+        ref={forwarded}
+        {...(Platform.OS === 'web'
+          ? {
+              'aria-describedby': error ? errorId : undefined,
+              'aria-invalid': !!error,
+            }
+          : { accessibilityHint: error })}
         accessibilityRole="button"
         accessibilityLabel={`${label}: ${selected}`}
         accessibilityState={{ disabled, expanded: open }}
@@ -139,7 +165,7 @@ export function ProductSelect({
           style={[
             productControlStyles.input,
             styles.select,
-            { minHeight: unit ? 36.536 : 28 },
+            { minHeight: 48 },
             error && { borderColor: theme.colors.error },
           ]}
         >
@@ -158,7 +184,12 @@ export function ProductSelect({
         </View>
       </Pressable>
       {error && (
-        <Text accessibilityRole="alert" style={productControlStyles.error}>
+        <Text
+          nativeID={errorId}
+          accessibilityRole="alert"
+          accessibilityLiveRegion="polite"
+          style={productControlStyles.error}
+        >
           {error}
         </Text>
       )}
@@ -173,33 +204,38 @@ export function ProductSelect({
             <Text accessibilityRole="header" style={styles.dialogTitle}>
               {label}
             </Text>
-            {options.map((item) => (
-              <Pressable
-                key={item.value}
-                accessibilityRole="radio"
-                accessibilityState={{ checked: value === item.value }}
-                onPress={() => {
-                  onChange(item.value);
-                  setOpen(false);
-                }}
-                style={[styles.option, value === item.value && styles.chosen]}
-              >
-                <Text style={styles.optionText}>{item.label}</Text>
-              </Pressable>
-            ))}
-            <Pressable
-              accessibilityRole="button"
-              onPress={() => setOpen(false)}
-              style={styles.option}
+            <ScrollView
+              keyboardShouldPersistTaps="handled"
+              contentContainerStyle={{ gap: 4 }}
             >
-              <Text style={styles.optionText}>Cancelar</Text>
-            </Pressable>
+              {options.map((item) => (
+                <Pressable
+                  key={item.value}
+                  accessibilityRole="radio"
+                  accessibilityState={{ checked: value === item.value }}
+                  onPress={() => {
+                    onChange(item.value);
+                    setOpen(false);
+                  }}
+                  style={[styles.option, value === item.value && styles.chosen]}
+                >
+                  <Text style={styles.optionText}>{item.label}</Text>
+                </Pressable>
+              ))}
+              <Pressable
+                accessibilityRole="button"
+                onPress={() => setOpen(false)}
+                style={styles.option}
+              >
+                <Text style={styles.optionText}>Cancelar</Text>
+              </Pressable>
+            </ScrollView>
           </View>
         </View>
       </Modal>
     </View>
   );
-}
+});
 const styles = StyleSheet.create({
   select: {
     flexDirection: 'row',
@@ -209,8 +245,8 @@ const styles = StyleSheet.create({
   },
   value: {
     fontFamily: theme.fonts.regular,
-    fontSize: 9.97,
-    lineHeight: 15,
+    fontSize: 14,
+    lineHeight: 22,
     color: '#000000',
     flexShrink: 1,
     includeFontPadding: false,
@@ -226,6 +262,8 @@ const styles = StyleSheet.create({
   dialog: {
     width: '100%',
     maxWidth: 377,
+    maxHeight: '100%',
+    flexShrink: 1,
     alignSelf: 'center',
     backgroundColor: '#FFFFFF',
     borderRadius: 10,
