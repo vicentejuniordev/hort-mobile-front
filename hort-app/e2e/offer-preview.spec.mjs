@@ -62,6 +62,9 @@ test('prévia paginada recupera falhas e permite excluir rascunho sem histórico
     .fill(plan.nome);
   await button(`Gerenciar ${plan.nome}`).click();
   await expect(text('Cestas (21)')).toBeVisible();
+  // Expire the shared composition cache before exercising read recovery.
+  await page.clock.install();
+  await page.clock.fastForward(31_000);
   // Fail the first composition read on preview, then let the real GET recover.
   await page.route('**/api/v1/cestas/?**', async (route) => {
     await page.unroute('**/api/v1/cestas/?**');
