@@ -1,5 +1,6 @@
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
+import { observeForeground } from './observeForeground';
 
 export function useFocusedResource<T>(
   load: (signal: AbortSignal) => Promise<T>,
@@ -25,12 +26,14 @@ export function useFocusedResource<T>(
     }
   }, [load]);
   useFocusEffect(
-    useCallback(() => {
-      void reload();
-      return () => {
-        flight.current?.abort();
-      };
-    }, [reload]),
+    useCallback(
+      () =>
+        observeForeground(() => {
+          void reload();
+          return () => flight.current?.abort();
+        }),
+      [reload],
+    ),
   );
   return { data, error, loading, reload };
 }

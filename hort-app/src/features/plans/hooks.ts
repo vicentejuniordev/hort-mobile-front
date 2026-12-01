@@ -54,7 +54,6 @@ export function usePlans(text: string) {
     ...planListOptions(planApi, scope, search),
     enabled,
     subscribed: enabled,
-    staleTime: 0,
   });
   return {
     ...query,
@@ -108,7 +107,6 @@ export function useBaskets(id: number | null) {
     ...basketListOptions(planApi, scope, id ?? 0),
     enabled: enabled && validPlanId(id),
     subscribed: enabled,
-    staleTime: 0,
   });
   return {
     ...query,

@@ -400,7 +400,7 @@ export function planResourceOptions<T>(
     queryKey: [...planKeys.all(scope), resource, id],
     queryFn: ({ signal }) => get(id, signal),
     retry: false,
-    staleTime: resource === 'product' ? 30_000 : 0,
+    staleTime: 30_000,
   });
 }
 export function createPlanWriter(

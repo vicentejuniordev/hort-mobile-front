@@ -12,6 +12,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { AccountHeader } from '@/features/account/components/AccountHeader';
 import { accountStyles as styles } from '@/features/account/components/AccountPage';
 import { Button } from '@/shared/ui/Button';
+import { observeForeground } from '@/shared/lib/observeForeground';
 import { theme } from '@/shared/theme/tokens';
 import { addressApi } from '../api';
 import { addressFailure, mergeAddresses, type Address } from '../model';
@@ -52,12 +53,14 @@ export default function AddressListScreen() {
     }
   }, []);
   useFocusEffect(
-    useCallback(() => {
-      void load(true);
-      return () => {
-        flight.current?.abort();
-      };
-    }, [load]),
+    useCallback(
+      () =>
+        observeForeground(() => {
+          void load(true);
+          return () => flight.current?.abort();
+        }),
+      [load],
+    ),
   );
   return (
     <SafeAreaView style={local.safe}>
