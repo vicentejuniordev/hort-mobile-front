@@ -30,11 +30,11 @@ A política segue como minuta aguardando identificação do controlador, condiç
 
 Fonte enviada: commit `14a88ab48da799ba869b43940e725db1c973897b`. Perfil `preview`, APK interno release, sem Metro e sem auto-submit; credenciais existentes congeladas com `--freeze-credentials`.
 
-[Build EAS](https://expo.dev/accounts/vicentedev/projects/hort-app/builds/d4f6e487-c81a-40e5-aa15-3b8636dff026).
+[Build EAS](https://expo.dev/accounts/vicentedev/projects/hort-app/builds/d4f6e487-c81a-40e5-aa15-3b8636dff026). Estado observado na entrega: `IN_QUEUE`; o serviço ainda não disponibilizou APK. Download, hash do arquivo e conferência local de assinatura permanecem pendentes da conclusão externa. Não considerar a solicitação de build como artefato já gerado.
 
 Verificações locais: lint, TypeScript, 210 testes unitários, contrato/tipos sincronizados, Prettier e Expo Doctor 20/20. As capturas passaram em execução dedicada. As 13 jornadas passaram em uma execução local completa.
 
-O CI remoto depois expôs uma perda intermitente de foco no CPF; houve também uma ocorrência local no login. A reprodução controlada confirmou a causa: `keyboardDismissMode="on-drag"` do React Native Web dispara blur em rolagens programáticas, inclusive as causadas pelo foco de erro. O teste ampliado falhou antes do ajuste e passou nas três repetições após configurar `none` somente para web no `PublicScreen`. Android/iOS conservam `on-drag`. [Código do RN Web 0.21.4](https://github.com/necolas/react-native-web/blob/0.21.4/packages/react-native-web/src/exports/ScrollView/index.js). A regressão completa e o CI foram acionados novamente. A fonte do APK informada acima precede esse ajuste exclusivo da web; o comportamento nativo é o mesmo.
+O CI remoto depois expôs uma perda intermitente de foco no CPF; houve também uma ocorrência local no login. A reprodução controlada confirmou a causa: `keyboardDismissMode="on-drag"` do React Native Web dispara blur em rolagens programáticas, inclusive as causadas pelo foco de erro. O teste ampliado falhou antes do ajuste e passou nas três repetições após configurar `none` somente para web no `PublicScreen`. Android/iOS conservam `on-drag`. [Código do RN Web 0.21.4](https://github.com/necolas/react-native-web/blob/0.21.4/packages/react-native-web/src/exports/ScrollView/index.js). Após a correção, as 13 jornadas passaram novamente localmente. O [CI remoto do commit 494e8df](https://github.com/vicentejuniordev/hort-mobile-front/actions/runs/46721484155) aprovou as três etapas: checks (incluindo bundle Android), acessibilidade pública e jornadas com backend. A fonte do APK informada acima precede esse ajuste exclusivo da web; o comportamento nativo é o mesmo.
 
 ## Pendências de aceite
 
