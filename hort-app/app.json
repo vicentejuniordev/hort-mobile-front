@@ -4,23 +4,22 @@
     "slug": "hort-app",
     "version": "1.0.0",
     "orientation": "portrait",
-    "icon": "./assets/icon.png",
+    "icon": "./assets/distribution/icon.png",
     "userInterfaceStyle": "light",
     "ios": {
       "supportsTablet": true
     },
     "android": {
       "adaptiveIcon": {
-        "backgroundColor": "#E6F4FE",
-        "foregroundImage": "./assets/android-icon-foreground.png",
-        "backgroundImage": "./assets/android-icon-background.png",
-        "monochromeImage": "./assets/android-icon-monochrome.png"
+        "backgroundColor": "#FFFFFD",
+        "foregroundImage": "./assets/distribution/foreground.png",
+        "monochromeImage": "./assets/distribution/monochrome.png"
       },
       "package": "com.hort.mobile",
-      "versionCode": 2
+      "versionCode": 3
     },
     "web": {
-      "favicon": "./assets/favicon.png"
+      "favicon": "./assets/distribution/icon.png"
     },
     "plugins": [
       "expo-router",
@@ -32,6 +31,14 @@
         "expo-secure-store",
         {
           "configureAndroidBackup": true
+        }
+      ],
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#FFFFFD",
+          "image": "./assets/distribution/foreground.png",
+          "imageWidth": 200
         }
       ]
     ],
