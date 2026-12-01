@@ -32,7 +32,7 @@ Fonte enviada: commit `14a88ab48da799ba869b43940e725db1c973897b`. Perfil `previe
 
 [Build EAS](https://expo.dev/accounts/vicentedev/projects/hort-app/builds/d4f6e487-c81a-40e5-aa15-3b8636dff026).
 
-Verificações locais: lint, TypeScript, 210 testes unitários, contrato/tipos sincronizados, Prettier e Expo Doctor 20/20. As capturas passaram em execução dedicada. Na primeira execução completa houve falha de foco ao pressionar Enter no login; o mesmo teste passou nas três repetições isoladas, sem mudança de código. A suíte completa foi iniciada novamente em ambiente limpo para conferir a ocorrência.
+Verificações locais: lint, TypeScript, 210 testes unitários, contrato/tipos sincronizados, Prettier e Expo Doctor 20/20. As capturas passaram em execução dedicada. Na primeira execução completa houve falha de foco ao pressionar Enter no login; o mesmo teste passou nas três repetições isoladas, sem mudança de código. Na nova execução completa em ambiente limpo, as 13 jornadas passaram (1,1 minuto). A captura opt-in foi ignorada nessa execução, pois já havia passado separadamente. A falha inicial permanece registrada como ocorrência intermitente; a repetição não comprova sua causa.
 
 ## Pendências de aceite
 
