@@ -107,10 +107,17 @@ test('perfil da horta recupera falhas, abre o plano certo e pagina produtos reai
   await page
     .getByRole('button', { name: 'Ver todos os produtos', exact: true })
     .click();
+  await expect(page).toHaveURL(
+    new RegExp(`/catalogo/hortas/${producer}/produtos/?$`),
+  );
+  // The profile also contains this heading and these product buttons. Scope
+  // actions to the destination list so a transitioning profile cannot match.
+  const products = page.getByTestId('producer-products-list');
+  await expect(products).toBeVisible();
   await expect(
-    page.getByRole('heading', { name: 'Produtos da horta', exact: true }),
+    products.getByRole('heading', { name: 'Produtos da horta', exact: true }),
   ).toBeVisible();
-  await page
+  await products
     .getByRole('button', {
       name: 'Ver produto Cebola, R$ 2,00 por kg',
       exact: true,
@@ -127,7 +134,8 @@ test('perfil da horta recupera falhas, abre o plano certo e pagina produtos reai
   await page
     .getByRole('button', { name: 'Fechar detalhe do produto', exact: true })
     .click();
-  const more = page.getByRole('button', {
+  await expect(products).toBeVisible();
+  const more = products.getByRole('button', {
     name: 'Carregar mais produtos',
     exact: true,
   });
@@ -138,10 +146,10 @@ test('perfil da horta recupera falhas, abre o plano certo e pagina produtos reai
     await route.abort('failed');
   });
   await more.click();
-  await page
+  await products
     .getByRole('button', { name: 'Tentar novamente', exact: true })
     .click();
-  const last = page.getByRole('button', {
+  const last = products.getByRole('button', {
     name: 'Ver produto Zulu final, R$ 2,00 por kg',
     exact: true,
   });

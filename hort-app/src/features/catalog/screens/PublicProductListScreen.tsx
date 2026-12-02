@@ -40,6 +40,7 @@ export default function PublicProductListScreen() {
   return (
     <ProducerPage>
       <FlatList
+        testID="producer-products-list"
         key={columns}
         data={rows}
         numColumns={columns}
