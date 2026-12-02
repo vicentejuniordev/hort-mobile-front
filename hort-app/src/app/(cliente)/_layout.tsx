@@ -56,7 +56,8 @@ export default function Layout() {
         name="assinaturas"
         options={{
           title: 'Cestas',
-          tabBarAccessibilityLabel: 'Minhas assinaturas',
+          tabBarAccessibilityLabel: 'Minhas cestas',
+          tabBarButtonTestID: 'customer-baskets-tab',
           tabBarIcon: ({ focused, color }) => (
             <TabIcon
               focused={focused}
@@ -85,6 +86,7 @@ export default function Layout() {
         name="perfil"
         options={{
           title: 'Perfil',
+          tabBarButtonTestID: 'customer-profile-tab',
           tabBarIcon: ({ focused, color }) => (
             <TabIcon
               focused={focused}

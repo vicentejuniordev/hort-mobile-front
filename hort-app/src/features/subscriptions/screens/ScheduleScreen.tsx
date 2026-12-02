@@ -72,7 +72,7 @@ function ScheduleCard({ schedule }: { schedule: Schedule }) {
         label={`Ver assinatura #${schedule.assinatura}`}
         onPress={() =>
           router.push({
-            pathname: '/(cliente)/assinaturas/[id]',
+            pathname: '/(cliente)/perfil/assinaturas/[id]',
             params: { id: schedule.assinatura },
           })
         }

@@ -10,6 +10,7 @@ import {
 import { SignOutButton } from '@/features/auth/components/SignOutButton';
 import { useFocusedResource } from '@/shared/lib/useFocusedResource';
 import { sessionManager } from '@/shared/session/runtime';
+import { useSession } from '@/shared/session/SessionProvider';
 import { theme } from '@/shared/theme/tokens';
 import { PublicScreen } from '@/shared/ui/PublicScreen';
 import { Button } from '@/shared/ui/Button';
@@ -22,6 +23,7 @@ const loadAccount = (signal: AbortSignal) =>
   sessionManager.refreshAccount(signal);
 export default function AccountScreen() {
   const { data, error, loading, reload } = useFocusedResource(loadAccount);
+  const { session } = useSession();
   return (
     <PublicScreen>
       <AccountHeader />
@@ -71,6 +73,26 @@ export default function AccountScreen() {
             </View>
           )
         )}
+        {session?.mode === 'cliente' &&
+          session.user.perfis.includes('cliente') && (
+            <>
+              <Text style={styles.section}>Assinaturas</Text>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Minhas assinaturas"
+                onPress={() => router.push('/(cliente)/perfil/assinaturas')}
+                style={({ pressed }) => [
+                  common.card,
+                  pressed && styles.pressed,
+                ]}
+              >
+                <Text style={common.heading}>Minhas assinaturas</Text>
+                <Text style={common.text}>
+                  Valores, histórico e cancelamento dos seus planos.
+                </Text>
+              </Pressable>
+            </>
+          )}
         <Text style={styles.section}>Endereços</Text>
         <Pressable
           accessibilityRole="button"

@@ -204,7 +204,8 @@ test('produtor publica, cliente contrata e exclus√£o protegida orienta desativa√
   await expect(
     visibleText('Nenhum plano encontrado para essa busca.', { exact: true }),
   ).toBeVisible();
-  await visibleText('Cestas', { exact: true }).last().click();
+  await page.getByTestId('customer-profile-tab').click();
+  await button('Minhas assinaturas').click();
   await button(`Ver assinatura #${receipt.id}`).click();
   await expect(visibleText(name, { exact: true })).toBeVisible();
   await expect(visibleText('R$ 12,50', { exact: true })).toBeVisible();

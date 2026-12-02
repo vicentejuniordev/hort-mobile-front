@@ -127,7 +127,10 @@ function CheckoutFlow({
   const reviewing = uncertain || (step === 'review' && !!saved && !newPurchase);
   const retryOffer = () => void query.refetch({ cancelRefetch: false });
   const viewSubscription = (id: number) =>
-    router.replace({ pathname: '/(cliente)/assinaturas/[id]', params: { id } });
+    router.replace({
+      pathname: '/(cliente)/perfil/assinaturas/[id]',
+      params: { id },
+    });
   async function review() {
     if (!offer || checkout.busy) return;
     try {
@@ -290,7 +293,7 @@ function CheckoutFlow({
               />
               <Button
                 label="Consultar minhas assinaturas"
-                onPress={() => router.navigate('/(cliente)/assinaturas')}
+                onPress={() => router.navigate('/(cliente)/perfil/assinaturas')}
               />
             </>
           ) : (
@@ -467,8 +470,8 @@ function CheckoutFlow({
         </>
       )}
       <Text style={styles.muted}>
-        Após revisar, sua tentativa fica salva e pode ser retomada em
-        Assinaturas. Nenhum pagamento é realizado nesta etapa.
+        Após revisar, sua tentativa fica salva e pode ser retomada no Perfil, em
+        Minhas assinaturas. Nenhum pagamento é realizado nesta etapa.
       </Text>
     </>
   );

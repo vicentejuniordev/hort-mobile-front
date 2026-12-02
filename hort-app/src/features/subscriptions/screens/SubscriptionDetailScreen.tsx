@@ -27,7 +27,7 @@ export default function SubscriptionDetailScreen() {
     query.failure && !query.failure.canRetry ? undefined : query.data;
   const retry = () => void query.refetch({ cancelRefetch: false });
   return (
-    <SubscriptionPage back>
+    <SubscriptionPage back fallback="/(cliente)/perfil/assinaturas">
       <ScrollView
         contentContainerStyle={styles.content}
         refreshControl={

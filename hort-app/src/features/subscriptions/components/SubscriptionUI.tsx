@@ -1,4 +1,5 @@
 import type { PropsWithChildren } from 'react';
+import type { Href } from 'expo-router';
 import {
   ActivityIndicator,
   Pressable,
@@ -16,11 +17,12 @@ import type { Subscription, subscriptionFailure } from '../model';
 export function SubscriptionPage({
   children,
   back = false,
-}: PropsWithChildren<{ back?: boolean }>) {
+  fallback = '/(cliente)/assinaturas',
+}: PropsWithChildren<{ back?: boolean; fallback?: Href }>) {
   return (
     <SafeAreaView edges={['top', 'left', 'right']} style={styles.screen}>
       <View style={styles.page}>
-        <AccountHeader back={back} fallback="/(cliente)/assinaturas" />
+        <AccountHeader back={back} fallback={fallback} />
         {children}
       </View>
     </SafeAreaView>
