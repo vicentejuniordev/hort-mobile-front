@@ -93,7 +93,28 @@ test('perfil da horta recupera falhas, abre o plano certo e pagina produtos reai
       exact: true,
     }),
   ).toBeVisible();
+  await page.screenshot({
+    path: testInfo.outputPath('plano-393.png'),
+    fullPage: true,
+  });
   await page.getByRole('button', { name: 'Fechar detalhe do plano' }).click();
+  await expect(
+    page.getByRole('button', { name: 'Fechar detalhe do plano' }),
+  ).toHaveCount(0);
+  await plan.click();
+  const closePlan = page.getByRole('button', {
+    name: 'Fechar detalhe do plano',
+  });
+  await expect(closePlan).toBeVisible();
+  // Tapping content must keep the card open; only the backdrop dismisses it.
+  await page
+    .getByRole('heading', { name: 'Beta MOB-23: contratação', exact: true })
+    .click();
+  await expect(closePlan).toBeVisible();
+  await page
+    .getByTestId('plan-modal-backdrop')
+    .click({ position: { x: 4, y: 4 } });
+  await expect(closePlan).toHaveCount(0);
   await page.setViewportSize({ width: 320, height: 640 });
   await page.screenshot({
     path: testInfo.outputPath('horta-320.png'),

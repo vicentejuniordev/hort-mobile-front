@@ -1,10 +1,10 @@
-import { Image } from 'expo-image';
 import { router, useLocalSearchParams } from 'expo-router';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { theme } from '@/shared/theme/tokens';
 import { CatalogState } from '../components/CatalogState';
 import { useCatalogOffer } from '../hooks';
+import { planFrequency, planPalette } from '../planAppearance';
 import {
   basketCount,
   catalogId,
@@ -24,6 +24,7 @@ export default function OfferScreen() {
   const offer =
     query.failure && !query.failure.canRetry ? undefined : query.data;
   const basket = offer && findBasket(offer, basketId);
+  const palette = planPalette(offer?.id ?? 1);
   const basketPage = params.cestaId !== undefined;
   const close = () => {
     if (basketPage && id !== null) {
@@ -42,20 +43,42 @@ export default function OfferScreen() {
       accessibilityViewIsModal
     >
       <ScrollView contentContainerStyle={styles.scroll}>
+        <Pressable
+          testID="plan-modal-backdrop"
+          accessible={false}
+          focusable={false}
+          onPress={close}
+          style={StyleSheet.absoluteFill}
+        />
         <View style={styles.container}>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={
-              basketPage ? 'Voltar ao plano' : 'Fechar detalhe do plano'
-            }
-            onPress={close}
-            style={styles.close}
+          <View
+            style={[
+              styles.card,
+              {
+                backgroundColor: palette.background,
+                borderColor: palette.border,
+              },
+            ]}
           >
-            <Text style={styles.closeText}>
-              {basketPage ? 'Voltar ao plano' : 'Fechar'}
-            </Text>
-          </Pressable>
-          <View style={styles.card}>
+            <View
+              accessible={false}
+              style={[styles.accent, { backgroundColor: palette.accent }]}
+            />
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={
+                basketPage ? 'Voltar ao plano' : 'Fechar detalhe do plano'
+              }
+              onPress={close}
+              style={({ pressed }) => [
+                styles.close,
+                pressed && { opacity: 0.6 },
+              ]}
+            >
+              <Text accessible={false} style={styles.closeText}>
+                ×
+              </Text>
+            </Pressable>
             {id === null || (basketPage && basketId === null) ? (
               <CatalogState message="Este link não identifica uma oferta ou cesta válida." />
             ) : !offer ? (
@@ -77,12 +100,6 @@ export default function OfferScreen() {
             ) : (
               <>
                 <View style={styles.heading}>
-                  <Image
-                    source={require('../../../../assets/auth/produce-basket.png')}
-                    contentFit="contain"
-                    style={styles.icon}
-                    accessible={false}
-                  />
                   <Text accessibilityRole="header" style={styles.title}>
                     {basketPage && basket ? basket.nome : offer.nome}
                   </Text>
@@ -91,7 +108,14 @@ export default function OfferScreen() {
                   {basketPage ? offer.nome : offer.categoria}
                 </Text>
                 {!basketPage && (
-                  <Text style={styles.price}>{offerMoney(offer.valor)}</Text>
+                  <View
+                    style={[styles.pricePanel, { borderColor: palette.border }]}
+                  >
+                    <Text style={styles.priceLabel}>Valor do plano</Text>
+                    <Text style={[styles.price, { color: palette.accent }]}>
+                      {offerMoney(offer.valor)}
+                    </Text>
+                  </View>
                 )}
                 {query.failure && (
                   <CatalogState
@@ -125,9 +149,15 @@ export default function OfferScreen() {
                 ) : (
                   <>
                     <View style={styles.facts}>
-                      <Fact text={basketCount(offer)} />
                       <Fact
-                        text={`Periodicidade semanal: ${offer.periodicidade_semanal}`}
+                        text={basketCount(offer)}
+                        color={palette.accent}
+                        background={palette.badge}
+                      />
+                      <Fact
+                        text={planFrequency(offer.periodicidade_semanal)}
+                        color={palette.accent}
+                        background={palette.badge}
                       />
                     </View>
                     <Text style={styles.section}>Cestas do plano</Text>
@@ -174,7 +204,12 @@ export default function OfferScreen() {
                         pressed && { opacity: 0.7 },
                       ]}
                     >
-                      <View style={styles.subscribe}>
+                      <View
+                        style={[
+                          styles.subscribe,
+                          { backgroundColor: palette.accent },
+                        ]}
+                      >
                         <Text style={styles.subscribeText}>Assinar Plano</Text>
                       </View>
                     </Pressable>
@@ -183,31 +218,23 @@ export default function OfferScreen() {
               </>
             )}
           </View>
-          {offer && (
-            <Pressable
-              accessibilityRole="button"
-              accessibilityState={{ disabled: query.isFetching }}
-              disabled={query.isFetching}
-              onPress={retry}
-              style={styles.refresh}
-            >
-              <Text style={styles.closeText}>Atualizar oferta</Text>
-            </Pressable>
-          )}
         </View>
       </ScrollView>
     </SafeAreaView>
   );
 }
-function Fact({ text }: { text: string }) {
+function Fact({
+  text,
+  color,
+  background,
+}: {
+  text: string;
+  color: string;
+  background: string;
+}) {
   return (
-    <View style={styles.fact}>
-      <Image
-        source={require('../../../../assets/catalog/check.svg')}
-        style={styles.check}
-        accessible={false}
-      />
-      <Text style={styles.factText}>{text}</Text>
+    <View style={[styles.fact, { backgroundColor: background }]}>
+      <Text style={[styles.factText, { color }]}>{text}</Text>
     </View>
   );
 }
@@ -219,108 +246,127 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 24,
   },
-  container: { width: '100%', maxWidth: 308, alignSelf: 'center' },
+  container: { width: '100%', maxWidth: 336, alignSelf: 'center' },
   close: {
-    minHeight: 48,
-    paddingHorizontal: 16,
+    width: 44,
+    height: 44,
     justifyContent: 'center',
-    alignSelf: 'flex-end',
-    backgroundColor: '#FFFFFF',
-    borderRadius: 10,
-    marginBottom: 8,
+    alignItems: 'center',
+    position: 'absolute',
+    right: 6,
+    top: 6,
+    borderRadius: 22,
   },
   closeText: {
-    fontFamily: theme.fonts.medium,
-    fontSize: 12,
-    color: theme.colors.primary,
-    textAlign: 'center',
+    fontFamily: theme.fonts.regular,
+    fontSize: 30,
+    lineHeight: 38,
+    color: theme.colors.heading,
   },
   card: {
-    minHeight: 392,
-    backgroundColor: '#DDE0DB',
-    borderWidth: 2,
+    backgroundColor: theme.colors.surface,
+    borderWidth: 1,
     borderColor: '#AABCA2',
-    borderRadius: 20,
-    paddingHorizontal: 24,
-    paddingTop: 38,
-    paddingBottom: 32,
-    boxShadow: '0px 4px 4px rgba(0,0,0,0.25)',
+    borderRadius: 28,
+    paddingHorizontal: 20,
+    paddingTop: 52,
+    paddingBottom: 20,
   },
-  heading: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 8,
-    marginBottom: 20,
+  accent: {
+    position: 'absolute',
+    width: 40,
+    height: 5,
+    borderRadius: 3,
+    top: 24,
+    alignSelf: 'center',
   },
-  icon: { width: 22, height: 22, flexShrink: 0 },
+  heading: { marginBottom: 4 },
   title: {
     fontFamily: theme.fonts.semibold,
-    fontSize: 17.879,
-    lineHeight: 21.455,
-    letterSpacing: -0.3576,
+    fontSize: 20,
+    lineHeight: 28,
+    letterSpacing: 0,
     color: '#1E1E1E',
     textAlign: 'center',
     flexShrink: 1,
     includeFontPadding: false,
   },
   description: {
-    marginHorizontal: 13,
+    marginHorizontal: 0,
     fontFamily: theme.fonts.medium,
-    fontSize: 11.324,
-    lineHeight: 17,
-    color: '#1E1E1E',
-    marginBottom: 12,
+    fontSize: 12,
+    lineHeight: 18,
+    color: theme.colors.textSecondary,
+    textAlign: 'center',
+    marginBottom: 4,
     includeFontPadding: false,
   },
-  price: {
-    fontFamily: 'InterSemiBold',
-    fontSize: 15.325,
-    lineHeight: 18.39,
-    letterSpacing: -0.3065,
-    color: '#3BA55D',
-    marginVertical: 8,
-    marginLeft: 20,
-    includeFontPadding: false,
+  pricePanel: {
+    borderWidth: 1,
+    borderStyle: 'dashed',
+    borderRadius: 18,
+    backgroundColor: theme.colors.surface,
+    paddingVertical: 12,
+    paddingHorizontal: 8,
+    marginTop: 12,
+    marginBottom: 10,
+    alignItems: 'center',
+    gap: 2,
   },
-  facts: { marginVertical: 8, paddingLeft: 5 },
-  fact: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 35 },
-  check: { width: 17, height: 12, flexShrink: 0 },
+  priceLabel: {
+    fontFamily: theme.fonts.regular,
+    fontSize: 13,
+    lineHeight: 20,
+    color: theme.colors.textSecondary,
+  },
+  price: { fontFamily: theme.fonts.semibold, fontSize: 30, lineHeight: 42 },
+  facts: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'center',
+    gap: 8,
+    marginBottom: 4,
+  },
+  fact: { borderRadius: 12, paddingHorizontal: 10, paddingVertical: 5 },
   factText: {
     fontFamily: theme.fonts.medium,
-    fontSize: 13.934,
-    lineHeight: 21,
-    color: '#000000',
+    fontSize: 12,
+    lineHeight: 18,
+    color: theme.colors.heading,
     flexShrink: 1,
     includeFontPadding: false,
   },
   section: {
     fontFamily: theme.fonts.semibold,
-    fontSize: 13,
-    lineHeight: 20,
+    fontSize: 14,
+    lineHeight: 21,
     color: '#1E1E1E',
-    marginTop: 14,
+    marginTop: 10,
     marginBottom: 8,
   },
   basket: {
-    minHeight: 58,
-    justifyContent: 'center',
-    borderTopWidth: 1,
-    borderColor: '#AABCA2',
-    paddingVertical: 10,
+    minHeight: 44,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    flexWrap: 'wrap',
+    backgroundColor: theme.colors.surface,
+    borderRadius: 12,
+    padding: 10,
+    marginBottom: 6,
     gap: 4,
   },
   itemName: {
     fontFamily: theme.fonts.medium,
-    fontSize: 13,
-    lineHeight: 20,
+    fontSize: 14,
+    lineHeight: 22,
     color: '#1E1E1E',
     flexShrink: 1,
   },
   basketLink: {
     fontFamily: theme.fonts.medium,
-    fontSize: 11,
-    lineHeight: 17,
+    fontSize: 12,
+    lineHeight: 18,
     color: theme.colors.primary,
     textDecorationLine: 'underline',
   },
@@ -328,21 +374,21 @@ const styles = StyleSheet.create({
     minHeight: 48,
     alignItems: 'center',
     justifyContent: 'center',
-    marginTop: 30,
+    marginTop: 12,
   },
   subscribe: {
-    width: 184,
+    width: '100%',
     maxWidth: '100%',
-    minHeight: 38,
+    minHeight: 48,
     justifyContent: 'center',
     alignItems: 'center',
     padding: 8,
-    borderRadius: 10,
+    borderRadius: 24,
     backgroundColor: theme.colors.primary,
   },
   subscribeText: {
     fontFamily: theme.fonts.medium,
-    fontSize: 12.675,
+    fontSize: 15,
     lineHeight: 19,
     color: '#FFFFFF',
     includeFontPadding: false,
@@ -359,14 +405,5 @@ const styles = StyleSheet.create({
     fontSize: 12,
     lineHeight: 18,
     color: theme.colors.primary,
-  },
-  refresh: {
-    minHeight: 48,
-    paddingHorizontal: 16,
-    justifyContent: 'center',
-    backgroundColor: '#FFFFFF',
-    borderRadius: 10,
-    marginTop: 8,
-    alignSelf: 'center',
   },
 });

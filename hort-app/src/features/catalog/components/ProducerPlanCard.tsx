@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { theme } from '@/shared/theme/tokens';
 import type { Offer } from '../model';
 import { basketCount, offerMoney } from '../presentation';
+import { planFrequency, planPalette } from '../planAppearance';
 
 export function ProducerPlanCard({
   offer,
@@ -11,27 +12,35 @@ export function ProducerPlanCard({
   offer: Offer;
   width: number;
 }) {
+  const palette = planPalette(offer.id);
   return (
-    <View style={[styles.card, { width }]}>
+    <View
+      style={[
+        styles.card,
+        {
+          width,
+          backgroundColor: palette.background,
+          borderColor: palette.border,
+        },
+      ]}
+    >
       <View style={styles.heading}>
         <Text style={styles.name}>{offer.nome}</Text>
-        <View style={styles.badge}>
-          <Text style={styles.frequency}>
-            {offer.periodicidade_semanal === 7
-              ? 'Todos os dias'
-              : `${offer.periodicidade_semanal}x / semana`}
+        <View style={[styles.badge, { backgroundColor: palette.badge }]}>
+          <Text style={[styles.frequency, { color: palette.accent }]}>
+            {planFrequency(offer.periodicidade_semanal)}
           </Text>
         </View>
       </View>
       <View>
-        <Text numberOfLines={2} style={styles.description}>
-          {offer.categoria}
-        </Text>
-        <Text style={styles.description}>{basketCount(offer)}</Text>
+        <Text style={styles.description}>{offer.categoria}</Text>
+        <Text style={styles.included}>{basketCount(offer)} no plano</Text>
       </View>
-      <View style={styles.priceRow}>
-        <Text style={styles.price}>{offerMoney(offer.valor)}</Text>
-        <Text style={styles.description}>por plano</Text>
+      <View style={[styles.priceRow, { borderColor: palette.border }]}>
+        <Text style={styles.description}>Valor do plano</Text>
+        <Text style={[styles.price, { color: palette.accent }]}>
+          {offerMoney(offer.valor)}
+        </Text>
       </View>
       <Pressable
         accessibilityRole="button"
@@ -42,7 +51,11 @@ export function ProducerPlanCard({
             params: { id: String(offer.id) },
           })
         }
-        style={({ pressed }) => [styles.button, pressed && { opacity: 0.65 }]}
+        style={({ pressed }) => [
+          styles.button,
+          { backgroundColor: palette.accent },
+          pressed && { opacity: 0.65 },
+        ]}
       >
         <Text style={styles.buttonLabel}>Ver plano</Text>
       </Pressable>
@@ -52,9 +65,9 @@ export function ProducerPlanCard({
 
 const styles = StyleSheet.create({
   card: {
-    minHeight: 208,
+    minHeight: 264,
     padding: 16,
-    gap: 8,
+    gap: 16,
     borderRadius: 20,
     borderWidth: 1,
     borderColor: theme.colors.border,
@@ -62,8 +75,7 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
   },
   heading: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    alignItems: 'flex-start',
     gap: 8,
     flexWrap: 'wrap',
   },
@@ -83,26 +95,25 @@ const styles = StyleSheet.create({
   },
   frequency: {
     fontFamily: theme.fonts.medium,
-    fontSize: 10,
-    lineHeight: 15,
+    fontSize: 12,
+    lineHeight: 18,
     color: theme.colors.primary,
   },
   description: {
     fontFamily: theme.fonts.regular,
-    fontSize: 12,
-    lineHeight: 18,
+    fontSize: 13,
+    lineHeight: 20,
     color: theme.colors.textSecondary,
   },
   priceRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 5,
-    flexWrap: 'wrap',
+    borderTopWidth: 1,
+    paddingTop: 12,
+    gap: 2,
   },
   price: {
     fontFamily: theme.fonts.semibold,
-    fontSize: 24,
-    lineHeight: 34,
+    fontSize: 28,
+    lineHeight: 40,
     color: theme.colors.heading,
   },
   button: {
@@ -119,5 +130,12 @@ const styles = StyleSheet.create({
     fontSize: 14,
     lineHeight: 21,
     color: theme.colors.surface,
+  },
+  included: {
+    fontFamily: theme.fonts.medium,
+    fontSize: 13,
+    lineHeight: 20,
+    color: theme.colors.heading,
+    marginTop: 4,
   },
 });

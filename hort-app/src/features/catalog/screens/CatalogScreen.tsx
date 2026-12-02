@@ -61,11 +61,14 @@ export default function CatalogScreen() {
           data={offers}
           numColumns={columns}
           keyExtractor={(offer) => String(offer.id)}
-          renderItem={({ item }) => <OfferCard offer={item} />}
+          renderItem={({ item }) => (
+            <OfferCard
+              offer={item}
+              width={(Math.min(width, 480) - 40 - (columns - 1) * 12) / columns}
+            />
+          )}
           columnWrapperStyle={
-            columns === 2
-              ? [styles.row, { gap: Math.min(43, width - 336) }]
-              : undefined
+            columns === 2 ? [styles.row, { gap: 12 }] : undefined
           }
           contentContainerStyle={[styles.list, columns === 1 && styles.single]}
           keyboardShouldPersistTaps="handled"
