@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react';
+import { useLocalSearchParams } from 'expo-router';
 import {
   FlatList,
   Pressable,
@@ -16,6 +17,7 @@ import { CatalogState } from '../components/CatalogState';
 import { OfferCard } from '../components/OfferCard';
 import { useCatalog } from '../hooks';
 import type { CatalogFilters, Offer } from '../model';
+import { catalogId } from '../presentation';
 
 const orders: { label: string; value: CatalogFilters['ordering'] }[] = [
   { label: 'Padrão', value: 'id' },
@@ -24,9 +26,15 @@ const orders: { label: string; value: CatalogFilters['ordering'] }[] = [
   { label: 'Mais recentes', value: '-id' },
 ];
 export default function CatalogScreen() {
+  const params = useLocalSearchParams<{ produtor?: string; nome?: string }>();
+  const producer = catalogId(params.produtor);
+  const invalidProducer = params.produtor !== undefined && producer === null;
   const [search, setSearch] = useState('');
   const [ordering, setOrdering] = useState<CatalogFilters['ordering']>('id');
-  const catalog = useCatalog({ search, ordering });
+  const catalog = useCatalog(
+    { search, ordering, produtor: producer ?? undefined },
+    !invalidProducer,
+  );
   const list = useRef<FlatList<Offer>>(null);
   const { width, fontScale } = useWindowDimensions();
   const columns = width < 350 || fontScale > 1.3 ? 1 : 2;
@@ -36,10 +44,17 @@ export default function CatalogScreen() {
   function resetScroll() {
     list.current?.scrollToOffset({ offset: 0, animated: false });
   }
+  if (invalidProducer)
+    return (
+      <SafeAreaView edges={['top', 'left', 'right']} style={styles.screen}>
+        <AccountHeader fallback="/(cliente)/catalogo" />
+        <CatalogState message="Estabelecimento inválido. Volte ao início e escolha novamente." />
+      </SafeAreaView>
+    );
   return (
     <SafeAreaView edges={['top', 'left', 'right']} style={styles.screen}>
       <View style={styles.page}>
-        <AccountHeader fallback="/(cliente)/perfil" />
+        <AccountHeader fallback="/(cliente)/catalogo" />
         <FlatList
           ref={list}
           key={columns}
@@ -86,7 +101,9 @@ export default function CatalogScreen() {
             <View style={{ width: '100%' }}>
               <View style={styles.tools}>
                 <Text accessibilityRole="header" style={styles.title}>
-                  Planos para sua cesta
+                  {producer && typeof params.nome === 'string'
+                    ? `Planos de ${params.nome}`
+                    : 'Planos para sua cesta'}
                 </Text>
                 <TextInput
                   accessibilityLabel="Buscar planos"

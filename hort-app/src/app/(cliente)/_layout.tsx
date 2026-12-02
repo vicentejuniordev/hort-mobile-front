@@ -1,8 +1,7 @@
-import { Image } from 'expo-image';
 import { Tabs } from 'expo-router';
-import { Text } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { theme } from '@/shared/theme/tokens';
+import { TabIcon } from '@/shared/ui/TabIcon';
 export const unstable_settings = { anchor: 'catalogo' };
 export default function Layout() {
   const insets = useSafeAreaInsets();
@@ -14,18 +13,24 @@ export default function Layout() {
         tabBarStyle: {
           backgroundColor: theme.colors.primary,
           borderTopWidth: 0,
-          height: 72 + insets.bottom,
-          paddingBottom: insets.bottom,
+          height: 68 + Math.max(insets.bottom, 16),
+          paddingTop: 8,
+          paddingBottom: Math.max(insets.bottom, 16),
+          paddingHorizontal: 12,
         },
-        tabBarActiveBackgroundColor: '#64A249',
         tabBarActiveTintColor: theme.colors.surface,
         tabBarInactiveTintColor: '#E5EAE3',
-        tabBarLabelStyle: { fontFamily: theme.fonts.medium, fontSize: 12 },
+        tabBarLabelPosition: 'below-icon',
+        tabBarIconStyle: { width: 64, height: 32 },
+        tabBarLabelStyle: {
+          fontFamily: theme.fonts.medium,
+          fontSize: 11,
+          lineHeight: 16,
+          marginTop: 4,
+        },
         tabBarItemStyle: {
-          borderRadius: 16,
-          marginHorizontal: 4,
-          marginVertical: 6,
-          minHeight: 48,
+          backgroundColor: 'transparent',
+          minHeight: 56,
         },
         tabBarHideOnKeyboard: true,
       }}
@@ -33,12 +38,16 @@ export default function Layout() {
       <Tabs.Screen
         name="catalogo"
         options={{
-          title: 'Catálogo',
-          tabBarIcon: () => (
-            <Image
+          title: 'Início',
+          tabBarButtonTestID: 'customer-home-tab',
+          tabBarIcon: ({ focused, color }) => (
+            <TabIcon
+              testID="customer-home-indicator"
+              focused={focused}
+              color={typeof color === 'string' ? color : theme.colors.surface}
               source={require('../../../assets/account/tab-home.svg')}
-              style={{ width: 22.1495, height: 22.1495 }}
-              accessible={false}
+              width={22.1495}
+              height={22.1495}
             />
           ),
         }}
@@ -46,12 +55,15 @@ export default function Layout() {
       <Tabs.Screen
         name="assinaturas"
         options={{
-          title: 'Assinaturas',
-          tabBarIcon: () => (
-            <Image
+          title: 'Cestas',
+          tabBarAccessibilityLabel: 'Minhas assinaturas',
+          tabBarIcon: ({ focused, color }) => (
+            <TabIcon
+              focused={focused}
+              color={typeof color === 'string' ? color : theme.colors.surface}
               source={require('../../../assets/subscriptions/tab-basket.svg')}
-              style={{ width: 23.65, height: 20 }}
-              accessible={false}
+              width={23.65}
+              height={20}
             />
           ),
         }}
@@ -60,22 +72,26 @@ export default function Layout() {
         name="agenda"
         options={{
           title: 'Agenda',
-          tabBarIcon: ({ color }) => (
-            <Text accessible={false} style={{ color, fontSize: 22 }}>
-              ▦
-            </Text>
+          tabBarIcon: ({ focused, color }) => (
+            <TabIcon
+              focused={focused}
+              color={typeof color === 'string' ? color : theme.colors.surface}
+              source={require('../../../assets/account/tab-calendar.svg')}
+            />
           ),
         }}
       />
       <Tabs.Screen
         name="perfil"
         options={{
-          title: 'Conta',
-          tabBarIcon: () => (
-            <Image
+          title: 'Perfil',
+          tabBarIcon: ({ focused, color }) => (
+            <TabIcon
+              focused={focused}
+              color={typeof color === 'string' ? color : theme.colors.surface}
               source={require('../../../assets/account/tab-account.svg')}
-              style={{ width: 22.1495, height: 22.1495 }}
-              accessible={false}
+              width={22.1495}
+              height={22.1495}
             />
           ),
         }}

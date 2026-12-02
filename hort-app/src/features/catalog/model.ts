@@ -17,14 +17,23 @@ const orderings = [
   'periodicidade_semanal',
   '-periodicidade_semanal',
 ] as const;
-export type CatalogFilters = Pick<Query, 'search'> & {
+export type CatalogFilters = Pick<Query, 'search' | 'produtor'> & {
   ordering?: (typeof orderings)[number];
 };
 export function normalizeCatalogFilters(filters: CatalogFilters = {}) {
   const search = filters.search?.trim() ?? '';
   const ordering = filters.ordering ?? 'id';
   if (!orderings.includes(ordering)) throw Error('Ordenação inválida.');
-  return { search, ordering };
+  if (
+    filters.produtor !== undefined &&
+    (!Number.isSafeInteger(filters.produtor) || filters.produtor <= 0)
+  )
+    throw Error('Produtor inválido.');
+  return {
+    search,
+    ordering,
+    ...(filters.produtor !== undefined ? { produtor: filters.produtor } : {}),
+  };
 }
 type Transport = <T>(
   path: string,
@@ -45,6 +54,8 @@ export function createCatalogApi(request: Transport) {
             : `${normalized.ordering},id`,
       });
       if (normalized.search) params.set('search', normalized.search);
+      if (normalized.produtor !== undefined)
+        params.set('produtor', String(normalized.produtor));
       return request<CatalogPage>(`catalogo-planos/?${params}`, { signal });
     },
     detail(id: number, signal?: AbortSignal) {

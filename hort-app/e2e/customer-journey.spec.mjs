@@ -73,6 +73,7 @@ test('cliente se cadastra, corrige dias da contratação e cancela com confirma�
   await input('E-mail').fill(email);
   await input('Senha').fill(password);
   await button('Entrar').click();
+  await button('Ver todos os planos disponíveis').click();
   await page
     .getByRole('textbox', { name: 'Buscar planos', exact: true })
     .fill('Beta MOB-23: sete cestas');

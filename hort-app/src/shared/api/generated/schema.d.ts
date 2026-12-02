@@ -506,6 +506,59 @@ export interface paths {
     patch: operations['products_partial_update'];
     trace?: never;
   };
+  '/api/v1/produtores/': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Descobrir hortas e hortifrútis com planos ativos
+     * @description Filtra pela cidade/UF pública, sem calcular distância ou expor endereços privados.
+     */
+    get: operations['produtores_list'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/produtores/{id}/': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Consultar perfil público do estabelecimento */
+    get: operations['produtores_retrieve'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/produtores/{id}/favorito/': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: operations['produtores_favorito_create'];
+    delete: operations['produtores_favorito_destroy'];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -644,6 +697,9 @@ export interface components {
       password: string;
       confirmacao: components['schemas']['ConfirmacaoEnum'];
       versao: string;
+    };
+    Favorito: {
+      readonly favorito: boolean;
     };
     HortalicaCesta: {
       readonly id: number;
@@ -791,6 +847,21 @@ export interface components {
       previous?: string | null;
       results: components['schemas']['Product'][];
     };
+    PaginatedProdutorPublicoList: {
+      /** @example 123 */
+      count: number;
+      /**
+       * Format: uri
+       * @example http://api.example.org/accounts/?page=4
+       */
+      next?: string | null;
+      /**
+       * Format: uri
+       * @example http://api.example.org/accounts/?page=2
+       */
+      previous?: string | null;
+      results: components['schemas']['ProdutorPublico'][];
+    };
     PatchedCesta: {
       readonly id?: number;
       plano?: number;
@@ -904,6 +975,17 @@ export interface components {
       /** Format: date-time */
       readonly updated_at: string;
     };
+    ProdutorPublico: {
+      readonly id: number;
+      readonly nome: string;
+      readonly tipo_estabelecimento: components['schemas']['TipoEstabelecimentoEnum'];
+      readonly organico: boolean;
+      /** Format: uri */
+      readonly foto_url: string;
+      readonly cidade: string;
+      readonly estado: string;
+      readonly favorito: boolean;
+    };
     RedefinirSenhaInput: {
       uid: string;
       token: string;
@@ -924,6 +1006,12 @@ export interface components {
      * @enum {string}
      */
     StatusEnum: 'ativa' | 'cancelada';
+    /**
+     * @description * `horta` - Horta
+     *     * `hortifruti` - Hortifrúti
+     * @enum {string}
+     */
+    TipoEstabelecimentoEnum: 'horta' | 'hortifruti';
     TokenPair: {
       readonly access: string;
       readonly refresh: string;
@@ -1318,6 +1406,8 @@ export interface operations {
         page?: number;
         /** @description Número de resultados a serem retornados por página. */
         page_size?: number;
+        /** @description ID do produtor público. */
+        produtor?: number;
         /** @description Um termo de busca. */
         search?: string;
       };
@@ -2238,6 +2328,106 @@ export interface operations {
         };
         content: {
           'application/json': components['schemas']['ErroDominio'];
+        };
+      };
+    };
+  };
+  produtores_list: {
+    parameters: {
+      query?: {
+        cidade?: string;
+        estado?: string;
+        organico?: boolean;
+        /** @description Um número de página dentro do conjunto de resultados paginado. */
+        page?: number;
+        /** @description Número de resultados a serem retornados por página. */
+        page_size?: number;
+        /** @description Um termo de busca. */
+        search?: string;
+        /**
+         * @description * `horta` - Horta
+         *     * `hortifruti` - Hortifrúti
+         */
+        tipo?: 'horta' | 'hortifruti';
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['PaginatedProdutorPublicoList'];
+        };
+      };
+    };
+  };
+  produtores_retrieve: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description Um valor inteiro único que identifica este produtor. */
+        id: number;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ProdutorPublico'];
+        };
+      };
+    };
+  };
+  produtores_favorito_create: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description Um valor inteiro único que identifica este produtor. */
+        id: number;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Favorito'];
+        };
+      };
+    };
+  };
+  produtores_favorito_destroy: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description Um valor inteiro único que identifica este produtor. */
+        id: number;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Favorito'];
         };
       };
     };

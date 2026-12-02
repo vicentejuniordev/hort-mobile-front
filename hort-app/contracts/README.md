@@ -1,5 +1,9 @@
 # Contrato da API mobile
 
+Atualização de 02/12/2026: a home do cliente consome `GET /api/v1/produtores/`, com paginação e filtros `tipo`, `organico`, `cidade` e `estado`. Os perfis públicos incluem nome, foto e cidade/UF; não incluem documentos, credenciais ou endereço completo. Só aparecem produtores de contas ativas com planos publicados. `POST` e `DELETE /api/v1/produtores/{id}/favorito/` mantêm os favoritos do cliente autenticado. O catálogo aceita `produtor` para listar os planos do estabelecimento escolhido.
+
+O backend requer as migrações `users.0005_producer_discovery` e `users.0006_discovery_location`. A segunda aproveita apenas cidade e UF do primeiro endereço existente. Nome público, tipo (horta/hortifrúti), foto, cidade/UF e indicador de orgânicos são editáveis no admin de Produtor. Perfis sem nome público usam um rótulo genérico; sem foto usam o ícone da categoria. O filtro de proximidade compara cidade/UF e não calcula distâncias. O snapshot foi exportado com PostgreSQL a partir da revisão do backend registrada em `source.json`, que inclui a descoberta de produtores.
+
 Baseline capturada em 19/11/2026 a partir do backend local, revisão `530f6b5e80578a22442eee849aee2623456ee547`. O arquivo `source.json` registra origem e SHA-256 do snapshot. A exportação não consulta dados de usuários nem configura homologação. A revisão atual consta em `source.json`; a MOB-23 acrescenta a documentação de erros da contratação/cancelamento, sem mudar seus payloads de sucesso. A exportação atual foi feita com PostgreSQL: os máximos de estoque/periodicidade são `2147483647`, conforme o banco de destino, em vez do limite int64 inferido anteriormente em SQLite.
 
 - `openapi.json`: OpenAPI 3.0.3 original, sem acrescentar regras que o servidor ainda não implementou.

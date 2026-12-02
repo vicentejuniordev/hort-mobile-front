@@ -13,7 +13,7 @@ import {
 import { catalogDetailOptions, catalogListOptions } from './model';
 
 const api = createCatalogApi(authenticatedApi);
-export function useCatalog(filters: CatalogFilters = {}) {
+export function useCatalog(filters: CatalogFilters = {}, enabled = true) {
   const session = useSession();
   const focused = useIsFocused();
   const [search, setSearch] = useState(filters.search ?? '');
@@ -26,7 +26,7 @@ export function useCatalog(filters: CatalogFilters = {}) {
       ...filters,
       search,
     }),
-    enabled: !!session.session && focused,
+    enabled: !!session.session && focused && enabled,
     subscribed: focused,
   });
   return {

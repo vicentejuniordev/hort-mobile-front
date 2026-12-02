@@ -647,6 +647,14 @@
             }
           },
           {
+            "in": "query",
+            "name": "produtor",
+            "schema": {
+              "type": "integer"
+            },
+            "description": "ID do produtor público."
+          },
+          {
             "name": "search",
             "required": false,
             "in": "query",
@@ -2318,6 +2326,219 @@
           }
         }
       }
+    },
+    "/api/v1/produtores/": {
+      "get": {
+        "operationId": "produtores_list",
+        "description": "Filtra pela cidade/UF pública, sem calcular distância ou expor endereços privados.",
+        "summary": "Descobrir hortas e hortifrútis com planos ativos",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "cidade",
+            "schema": {
+              "type": "string",
+              "maxLength": 120,
+              "minLength": 1
+            }
+          },
+          {
+            "in": "query",
+            "name": "estado",
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z]{2}$",
+              "minLength": 1
+            }
+          },
+          {
+            "in": "query",
+            "name": "organico",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "description": "Um número de página dentro do conjunto de resultados paginado.",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "page_size",
+            "required": false,
+            "in": "query",
+            "description": "Número de resultados a serem retornados por página.",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "search",
+            "required": false,
+            "in": "query",
+            "description": "Um termo de busca.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "tipo",
+            "schema": {
+              "enum": [
+                "horta",
+                "hortifruti"
+              ],
+              "type": "string",
+              "minLength": 1
+            },
+            "description": "* `horta` - Horta\n* `hortifruti` - Hortifrúti"
+          }
+        ],
+        "tags": [
+          "Produtores"
+        ],
+        "security": [
+          {
+            "Bearer": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaginatedProdutorPublicoList"
+                }
+              }
+            },
+            "description": ""
+          }
+        }
+      }
+    },
+    "/api/v1/produtores/{id}/": {
+      "get": {
+        "operationId": "produtores_retrieve",
+        "summary": "Consultar perfil público do estabelecimento",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "schema": {
+              "type": "integer"
+            },
+            "description": "Um valor inteiro único que identifica este produtor.",
+            "required": true
+          }
+        ],
+        "tags": [
+          "Produtores"
+        ],
+        "security": [
+          {
+            "Bearer": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProdutorPublico"
+                }
+              }
+            },
+            "description": ""
+          }
+        }
+      }
+    },
+    "/api/v1/produtores/{id}/favorito/": {
+      "post": {
+        "operationId": "produtores_favorito_create",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "schema": {
+              "type": "integer"
+            },
+            "description": "Um valor inteiro único que identifica este produtor.",
+            "required": true
+          }
+        ],
+        "tags": [
+          "Produtores"
+        ],
+        "security": [
+          {
+            "Bearer": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Favorito"
+                }
+              }
+            },
+            "description": ""
+          }
+        }
+      },
+      "delete": {
+        "operationId": "produtores_favorito_destroy",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "schema": {
+              "type": "integer"
+            },
+            "description": "Um valor inteiro único que identifica este produtor.",
+            "required": true
+          }
+        ],
+        "tags": [
+          "Produtores"
+        ],
+        "security": [
+          {
+            "Bearer": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Favorito"
+                }
+              }
+            },
+            "description": ""
+          }
+        }
+      }
     }
   },
   "components": {
@@ -2839,6 +3060,18 @@
           "versao"
         ]
       },
+      "Favorito": {
+        "type": "object",
+        "properties": {
+          "favorito": {
+            "type": "boolean",
+            "readOnly": true
+          }
+        },
+        "required": [
+          "favorito"
+        ]
+      },
       "HortalicaCesta": {
         "type": "object",
         "properties": {
@@ -3181,6 +3414,37 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/Product"
+            }
+          }
+        }
+      },
+      "PaginatedProdutorPublicoList": {
+        "type": "object",
+        "required": [
+          "count",
+          "results"
+        ],
+        "properties": {
+          "count": {
+            "type": "integer",
+            "example": 123
+          },
+          "next": {
+            "type": "string",
+            "nullable": true,
+            "format": "uri",
+            "example": "http://api.example.org/accounts/?page=4"
+          },
+          "previous": {
+            "type": "string",
+            "nullable": true,
+            "format": "uri",
+            "example": "http://api.example.org/accounts/?page=2"
+          },
+          "results": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProdutorPublico"
             }
           }
         }
@@ -3579,6 +3843,58 @@
           "updated_at"
         ]
       },
+      "ProdutorPublico": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "readOnly": true
+          },
+          "nome": {
+            "type": "string",
+            "readOnly": true
+          },
+          "tipo_estabelecimento": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/TipoEstabelecimentoEnum"
+              }
+            ],
+            "readOnly": true
+          },
+          "organico": {
+            "type": "boolean",
+            "readOnly": true
+          },
+          "foto_url": {
+            "type": "string",
+            "format": "uri",
+            "readOnly": true
+          },
+          "cidade": {
+            "type": "string",
+            "readOnly": true
+          },
+          "estado": {
+            "type": "string",
+            "readOnly": true
+          },
+          "favorito": {
+            "type": "boolean",
+            "readOnly": true
+          }
+        },
+        "required": [
+          "cidade",
+          "estado",
+          "favorito",
+          "foto_url",
+          "id",
+          "nome",
+          "organico",
+          "tipo_estabelecimento"
+        ]
+      },
       "RedefinirSenhaInput": {
         "type": "object",
         "properties": {
@@ -3641,6 +3957,14 @@
         ],
         "type": "string",
         "description": "* `ativa` - Ativa\n* `cancelada` - Cancelada"
+      },
+      "TipoEstabelecimentoEnum": {
+        "enum": [
+          "horta",
+          "hortifruti"
+        ],
+        "type": "string",
+        "description": "* `horta` - Horta\n* `hortifruti` - Hortifrúti"
       },
       "TokenPair": {
         "type": "object",

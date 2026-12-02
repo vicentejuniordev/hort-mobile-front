@@ -1,8 +1,7 @@
-import { Image } from 'expo-image';
 import { Tabs } from 'expo-router';
-import { View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { theme } from '@/shared/theme/tokens';
+import { TabIcon } from '@/shared/ui/TabIcon';
 export const unstable_settings = { anchor: 'resumo' };
 const icons = {
   resumo: {
@@ -64,24 +63,14 @@ export default function Layout() {
               perfil: 'Conta do produtor',
             }[name],
             tabBarButtonTestID: `producer-${name}-tab`,
-            tabBarIcon: ({ focused }) => (
-              <View
-                style={{
-                  borderRadius: 16,
-                  paddingHorizontal: 18.458,
-                  paddingVertical: 9.229,
-                  backgroundColor: focused ? '#64A249' : 'transparent',
-                }}
-              >
-                <Image
-                  source={icons[name].source}
-                  style={{
-                    width: icons[name].width,
-                    height: icons[name].height,
-                  }}
-                  accessible={false}
-                />
-              </View>
+            tabBarIcon: ({ focused, color }) => (
+              <TabIcon
+                focused={focused}
+                color={typeof color === 'string' ? color : theme.colors.surface}
+                source={icons[name].source}
+                width={icons[name].width}
+                height={icons[name].height}
+              />
             ),
           }}
         />

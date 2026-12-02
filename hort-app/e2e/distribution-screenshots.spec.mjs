@@ -31,6 +31,13 @@ test('captura material de distribuição com dados sintéticos', async ({
     .getByLabel('Senha', { exact: true })
     .fill(fixture.accounts.customer.password);
   await page.getByRole('button', { name: 'Entrar', exact: true }).click();
+  await capture('02-home');
+  await page
+    .getByRole('button', {
+      name: 'Ver todos os planos disponíveis',
+      exact: true,
+    })
+    .click();
   await expect(
     page.getByRole('textbox', { name: 'Buscar planos', exact: true }),
   ).toBeVisible();

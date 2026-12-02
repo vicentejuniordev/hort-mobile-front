@@ -28,7 +28,7 @@ test('produtor publica, cliente contrata e exclus√£o protegida orienta desativa√
   async function logout() {
     const producerTab = page.getByTestId('producer-perfil-tab');
     if (await producerTab.count()) await producerTab.click();
-    else await visibleText('Conta', { exact: true }).last().click();
+    else await visibleText('Perfil', { exact: true }).last().click();
     await button('Sair da conta').click();
     await button('Sair da conta').last().click();
     await button('Entendi').click();
@@ -129,6 +129,7 @@ test('produtor publica, cliente contrata e exclus√£o protegida orienta desativa√
   ).toBeVisible();
   await logout();
   await login('customer');
+  await button('Ver todos os planos dispon√≠veis').click();
   await page
     .getByRole('textbox', { name: 'Buscar planos', exact: true })
     .fill(name);
@@ -187,13 +188,14 @@ test('produtor publica, cliente contrata e exclus√£o protegida orienta desativa√
   await screenshot('deactivated');
   await logout();
   await login('customer');
+  await button('Ver todos os planos dispon√≠veis').click();
   await page
     .getByRole('textbox', { name: 'Buscar planos', exact: true })
     .fill(name);
   await expect(
     visibleText('Nenhum plano encontrado para essa busca.', { exact: true }),
   ).toBeVisible();
-  await visibleText('Assinaturas', { exact: true }).last().click();
+  await visibleText('Cestas', { exact: true }).last().click();
   await button(`Ver assinatura #${receipt.id}`).click();
   await expect(visibleText(name, { exact: true })).toBeVisible();
   await expect(visibleText('R$ 12,50', { exact: true })).toBeVisible();

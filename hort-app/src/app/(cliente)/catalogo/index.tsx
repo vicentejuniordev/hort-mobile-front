@@ -1,1 +1,1 @@
-export { default } from '@/features/catalog/screens/CatalogScreen';
+export { default } from '@/features/catalog/screens/CustomerHomeScreen';

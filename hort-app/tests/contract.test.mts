@@ -205,7 +205,7 @@ test('check da API consulta somente health e schema, sem credenciais', async () 
   };
   assert.deepEqual(
     await checkApi('https://api.example.test/api/v1/', { transport }),
-    { paths: 27 },
+    { paths: Object.keys(schema.paths).length },
   );
   assert.deepEqual(calls.sort(), ['/api/schema/', '/api/v1/health/']);
 });

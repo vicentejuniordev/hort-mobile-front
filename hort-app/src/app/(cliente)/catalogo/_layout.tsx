@@ -19,6 +19,13 @@ export default function CatalogLayout() {
         }}
       />
       <Stack.Screen name="[id]/index" />
+      <Stack.Screen
+        name="planos"
+        options={{
+          presentation: 'card',
+          contentStyle: { backgroundColor: '#FFFFFF' },
+        }}
+      />
       <Stack.Screen name="[id]/cestas/[cestaId]" />
     </Stack>
   );

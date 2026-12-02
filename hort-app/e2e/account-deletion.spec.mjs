@@ -48,7 +48,7 @@ async function login(page, account) {
   await page.getByLabel('Senha', { exact: true }).fill(account.password);
   await page.getByRole('button', { name: 'Entrar', exact: true }).click();
   await page
-    .getByText('Conta', { exact: true })
+    .getByText('Perfil', { exact: true })
     .filter({ visible: true })
     .last()
     .click();
