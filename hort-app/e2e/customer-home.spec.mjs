@@ -102,7 +102,7 @@ test('home usa produtores reais, salva favoritos e abre os planos do estabelecim
 
   await business.click();
   await expect(
-    page.getByRole('heading', { name: 'Planos de Horta sintética beta' }),
+    page.getByRole('heading', { name: 'Horta sintética beta', exact: true }),
   ).toBeVisible();
   await expect(
     page.getByRole('button', { name: /^Ver plano Beta MOB-23: contratação,/ }),

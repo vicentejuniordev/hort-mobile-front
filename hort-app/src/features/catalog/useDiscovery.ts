@@ -13,10 +13,52 @@ import {
   createDiscoveryApi,
   discoveryKey,
   discoveryOptions,
+  producerDetailOptions,
+  publicProductsOptions,
+  publicProductOptions,
   type DiscoveryFilters,
 } from './discovery';
 
 const api = createDiscoveryApi(authenticatedApi);
+
+export function useProducer(id: number | null) {
+  const session = useSession();
+  const focused = useIsFocused();
+  return useQuery({
+    ...producerDetailOptions(api, privateScope(session) ?? 'guest', id ?? 0),
+    enabled: !!session.session && focused && id !== null,
+    subscribed: focused,
+  });
+}
+
+export function usePublicProducts(id: number | null, enabled = true) {
+  const session = useSession();
+  const focused = useIsFocused();
+  return useInfiniteQuery({
+    ...publicProductsOptions(api, privateScope(session) ?? 'guest', id ?? 0),
+    enabled: !!session.session && focused && id !== null && enabled,
+    subscribed: focused,
+  });
+}
+
+export function usePublicProduct(
+  producer: number | null,
+  product: number | null,
+) {
+  const session = useSession();
+  const focused = useIsFocused();
+  return useQuery({
+    ...publicProductOptions(
+      api,
+      privateScope(session) ?? 'guest',
+      producer ?? 0,
+      product ?? 0,
+    ),
+    enabled:
+      !!session.session && focused && producer !== null && product !== null,
+    subscribed: focused,
+  });
+}
 
 export function useHomeAddress() {
   const session = useSession();

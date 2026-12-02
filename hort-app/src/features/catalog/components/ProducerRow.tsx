@@ -4,10 +4,10 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { theme } from '@/shared/theme/tokens';
 import type { Producer } from '../discovery';
-import { useFavoriteProducer } from '../useDiscovery';
+import { FavoriteProducerButton } from './FavoriteProducerButton';
 
 export function ProducerRow({ producer }: { producer: Producer }) {
-  const favorite = useFavoriteProducer();
+  const [favoriteError, setFavoriteError] = useState('');
   const [failedPhoto, setFailedPhoto] = useState(false);
   const photo = producer.foto_url && !failedPhoto;
   return (
@@ -18,8 +18,8 @@ export function ProducerRow({ producer }: { producer: Producer }) {
           accessibilityLabel={`Ver planos de ${producer.nome}`}
           onPress={() =>
             router.push({
-              pathname: '/(cliente)/catalogo/planos',
-              params: { produtor: String(producer.id), nome: producer.nome },
+              pathname: '/(cliente)/catalogo/hortas/[produtorId]',
+              params: { produtorId: String(producer.id) },
             })
           }
           style={({ pressed }) => [styles.business, pressed && styles.pressed]}
@@ -41,38 +41,14 @@ export function ProducerRow({ producer }: { producer: Producer }) {
           </View>
           <Text style={styles.name}>{producer.nome}</Text>
         </Pressable>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={`${producer.favorito ? 'Remover' : 'Adicionar'} ${producer.nome} ${producer.favorito ? 'dos' : 'aos'} favoritos`}
-          accessibilityState={{
-            selected: producer.favorito,
-            disabled: favorite.isPending,
-            busy: favorite.isPending,
-          }}
-          disabled={favorite.isPending}
-          onPress={() =>
-            favorite.mutate({ id: producer.id, selected: !producer.favorito })
-          }
-          style={({ pressed }) => [
-            styles.favorite,
-            (pressed || favorite.isPending) && styles.pressed,
-          ]}
-        >
-          <Image
-            source={
-              producer.favorito
-                ? require('../../../../assets/home/heart-filled.svg')
-                : require('../../../../assets/home/heart-outline.svg')
-            }
-            contentFit="contain"
-            style={styles.heart}
-            accessible={false}
-          />
-        </Pressable>
+        <FavoriteProducerButton
+          producer={producer}
+          onError={setFavoriteError}
+        />
       </View>
-      {favorite.isError && (
+      {!!favoriteError && (
         <Text accessibilityRole="alert" style={styles.error}>
-          Não foi possível atualizar o favorito. Tente novamente.
+          {favoriteError}
         </Text>
       )}
     </View>
@@ -103,13 +79,6 @@ const styles = StyleSheet.create({
     lineHeight: 20,
     color: '#2C2C2C',
   },
-  favorite: {
-    minWidth: 44,
-    minHeight: 48,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  heart: { width: 20, height: 19 },
   pressed: { opacity: 0.6 },
   error: {
     fontFamily: theme.fonts.regular,

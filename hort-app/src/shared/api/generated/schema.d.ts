@@ -559,6 +559,40 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/v1/produtores/{produtor_pk}/produtos/': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Listar produtos disponíveis da horta */
+    get: operations['produtores_produtos_list'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/produtores/{produtor_pk}/produtos/{id}/': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Consultar produto disponível da horta */
+    get: operations['produtores_produtos_retrieve'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -847,6 +881,21 @@ export interface components {
       previous?: string | null;
       results: components['schemas']['Product'][];
     };
+    PaginatedProdutoPublicoList: {
+      /** @example 123 */
+      count: number;
+      /**
+       * Format: uri
+       * @example http://api.example.org/accounts/?page=4
+       */
+      next?: string | null;
+      /**
+       * Format: uri
+       * @example http://api.example.org/accounts/?page=2
+       */
+      previous?: string | null;
+      results: components['schemas']['ProdutoPublico'][];
+    };
     PaginatedProdutorPublicoList: {
       /** @example 123 */
       count: number;
@@ -974,6 +1023,15 @@ export interface components {
       readonly created_at: string;
       /** Format: date-time */
       readonly updated_at: string;
+    };
+    ProdutoPublico: {
+      readonly id: number;
+      readonly name: string;
+      readonly description: string;
+      readonly category: components['schemas']['CategoryEnum'];
+      /** Format: decimal */
+      readonly price: string;
+      readonly unit: components['schemas']['UnitEnum'];
     };
     ProdutorPublico: {
       readonly id: number;
@@ -2428,6 +2486,57 @@ export interface operations {
         };
         content: {
           'application/json': components['schemas']['Favorito'];
+        };
+      };
+    };
+  };
+  produtores_produtos_list: {
+    parameters: {
+      query?: {
+        /** @description Um número de página dentro do conjunto de resultados paginado. */
+        page?: number;
+        /** @description Número de resultados a serem retornados por página. */
+        page_size?: number;
+        /** @description Um termo de busca. */
+        search?: string;
+      };
+      header?: never;
+      path: {
+        produtor_pk: number;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['PaginatedProdutoPublicoList'];
+        };
+      };
+    };
+  };
+  produtores_produtos_retrieve: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description Um valor inteiro único que identifica este product. */
+        id: number;
+        produtor_pk: number;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ProdutoPublico'];
         };
       };
     };

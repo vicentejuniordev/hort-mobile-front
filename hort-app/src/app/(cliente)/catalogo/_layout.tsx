@@ -20,6 +20,21 @@ export default function CatalogLayout() {
       />
       <Stack.Screen name="[id]/index" />
       <Stack.Screen
+        name="hortas/[produtorId]/index"
+        options={{
+          presentation: 'card',
+          contentStyle: { backgroundColor: '#FAF9F6' },
+        }}
+      />
+      <Stack.Screen
+        name="hortas/[produtorId]/produtos/index"
+        options={{
+          presentation: 'card',
+          contentStyle: { backgroundColor: '#FAF9F6' },
+        }}
+      />
+      <Stack.Screen name="hortas/[produtorId]/produtos/[produtoId]" />
+      <Stack.Screen
         name="planos"
         options={{
           presentation: 'card',
