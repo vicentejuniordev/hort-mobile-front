@@ -136,6 +136,13 @@ test('produtor publica, cliente contrata e exclusão protegida orienta desativa�
   await button(`Ver plano ${name}, 1 cesta, R$ 12,50`).click();
   await expect(visibleText('R$ 12,50', { exact: true })).toBeVisible();
   await button('Assinar Plano').click();
+  await expect(
+    page.getByRole('radio', {
+      name: 'Cesta da jornada: Segunda-feira',
+      exact: true,
+    }),
+  ).toBeVisible();
+  await screenshot('checkout-days-393');
   await page
     .getByRole('radio', {
       name: 'Cesta da jornada: Segunda-feira',
@@ -143,6 +150,8 @@ test('produtor publica, cliente contrata e exclusão protegida orienta desativa�
     })
     .click();
   await button('Revisar contratação').click();
+  await expect(button('Confirmar contratação')).toBeVisible();
+  await screenshot('checkout-review-393');
   await button('Confirmar contratação').click();
   await expect(
     visibleText('Contratação confirmada', { exact: true }),

@@ -81,6 +81,10 @@ test('cliente se cadastra, corrige dias da contratação e cancela com confirma�
     .getByRole('button', { name: /^Ver plano Beta MOB-23: sete cestas,/ })
     .click();
   await button('Assinar Plano').click();
+  await expect(
+    page.getByRole('radio', { name: 'Cesta 1: Segunda-feira', exact: true }),
+  ).toBeVisible();
+  await page.screenshot({ path: testInfo.outputPath('checkout-days-320.png') });
   // Reviewing at the end of seven baskets must bring the validation into view.
   await button('Revisar contratação').click();
   const error = page
@@ -125,6 +129,14 @@ test('cliente se cadastra, corrige dias da contratação e cancela com confirma�
       .getByText('Valor atual de referência', { exact: true })
       .filter({ visible: true }),
   ).toBeVisible();
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= window.innerWidth,
+    ),
+  ).toBe(true);
+  await page.screenshot({
+    path: testInfo.outputPath('checkout-review-320.png'),
+  });
   await button('Alterar dias').click();
   await expect(
     page.getByRole('radio', { name: 'Cesta 1: Segunda-feira', exact: true }),

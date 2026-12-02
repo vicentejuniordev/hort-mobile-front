@@ -22,10 +22,14 @@ import {
 import { weekday, weekdays } from '../presentation';
 import {
   ReadFeedback,
-  styles,
+  styles as sharedStyles,
   SubscriptionPage,
 } from '../components/SubscriptionUI';
 import { SubscriptionConfirmation } from '../components/SubscriptionConfirmation';
+import {
+  CheckoutOverview,
+  CheckoutProgress,
+} from '../components/CheckoutOverview';
 
 type Checkout = ReturnType<typeof useSubscriptionCheckout>;
 export default function CheckoutScreen() {
@@ -37,7 +41,11 @@ export default function CheckoutScreen() {
   const planId = requested ?? checkout.intent?.payload.plano ?? null;
   return (
     <SubscriptionPage back>
-      <ScrollView ref={scroll} contentContainerStyle={styles.content}>
+      <ScrollView
+        ref={scroll}
+        contentContainerStyle={styles.content}
+        keyboardShouldPersistTaps="handled"
+      >
         <Text accessibilityRole="header" style={styles.heading}>
           Contratar plano
         </Text>
@@ -158,19 +166,22 @@ function CheckoutFlow({
   if (result)
     return (
       <>
-        <View style={styles.card}>
+        <CheckoutProgress step={3} />
+        <View style={[styles.card, ui.success]}>
+          <Text style={ui.successMark} accessible={false}>
+            ✓
+          </Text>
           <Text accessibilityRole="header" style={styles.heading}>
             Contratação confirmada
           </Text>
           <Text style={styles.text}>Assinatura #{result.id}</Text>
-          <Text style={styles.muted}>
-            Valor contratado informado pelo servidor
-          </Text>
+          <Text style={styles.muted}>Valor contratado</Text>
           <Text style={styles.price}>
             {offerMoney(result.valor_contratado)}
           </Text>
           <Text style={styles.text}>
-            A contratação não realiza pagamento ou cobrança automática.
+            Sua programação está confirmada. Nenhum pagamento foi realizado
+            aqui.
           </Text>
           {!result.saved && (
             <Text accessibilityRole="alert" style={styles.text}>
@@ -213,15 +224,19 @@ function CheckoutFlow({
     );
   return (
     <>
-      <Text style={styles.text}>
-        {reviewing
-          ? 'Revise a programação antes de confirmar.'
-          : 'Escolha um dia da semana diferente para cada cesta.'}
-      </Text>
-      <Text style={styles.muted}>
-        A programação é semanal. Não há endereço vinculado, status de entrega
-        realizada ou pagamento neste fluxo.
-      </Text>
+      <CheckoutProgress step={reviewing ? 2 : 1} />
+      <View style={ui.intro}>
+        <Text accessibilityRole="header" style={styles.title}>
+          {reviewing
+            ? 'Tudo pronto para confirmar?'
+            : 'Sua semana, do seu jeito'}
+        </Text>
+        <Text style={styles.text}>
+          {reviewing
+            ? 'Confira os dias escolhidos para cada cesta.'
+            : 'Escolha um dia diferente para cada cesta. A programação se repete toda semana.'}
+        </Text>
+      </View>
       {checkout.failure && (
         <View>
           <ReadFeedback message={checkout.failure.message} />
@@ -249,7 +264,7 @@ function CheckoutFlow({
             <Text style={styles.title}>
               {offer?.nome ?? `Plano #${planId}`}
             </Text>
-            <Text style={styles.muted}>Programação salva nesta tentativa</Text>
+            <Text style={styles.muted}>Seus dias da semana</Text>
             {saved.payload.programacoes.map((entry, index) => (
               <View key={entry.cesta} style={ui.line}>
                 <Text style={styles.text}>
@@ -257,16 +272,16 @@ function CheckoutFlow({
                   {offer?.cestas.find((basket) => basket.id === entry.cesta)
                     ?.nome ?? `Cesta #${entry.cesta}`}
                 </Text>
-                <Text style={styles.heading}>{weekday(entry.dia_semana)}</Text>
+                <Text style={ui.weekday}>{weekday(entry.dia_semana)}</Text>
               </View>
             ))}
           </View>
           {uncertain ? (
             <>
               <Text accessibilityRole="alert" style={styles.text}>
-                O resultado anterior ainda não foi confirmado. Retomar usa os
-                mesmos dados e recupera a assinatura se ela já tiver sido
-                criada. Isso também funciona quando a oferta sai do catálogo.
+                Ainda não conseguimos confirmar o resultado da sua tentativa.
+                Toque em retomar para verificar e concluir sem criar uma
+                assinatura duplicada.
               </Text>
               <Button
                 label="Retomar mesma tentativa"
@@ -295,8 +310,9 @@ function CheckoutFlow({
                     <Text style={styles.muted}>Valor atual de referência</Text>
                     <Text style={styles.price}>{offerMoney(offer.valor)}</Text>
                     <Text style={styles.muted}>
-                      O valor final será informado pelo servidor ao confirmar.
-                      Alterações concorrentes na oferta podem mudar esse valor.
+                      Este é o valor atual. Se o plano mudar antes da
+                      confirmação, o valor final pode ser diferente. Confira o
+                      valor contratado ao concluir.
                     </Text>
                   </View>
                   {!matchesCheckoutBaskets(offer, saved.payload) && (
@@ -304,6 +320,7 @@ function CheckoutFlow({
                   )}
                   <Button
                     label="Confirmar contratação"
+                    style={ui.primaryAction}
                     loading={checkout.busy}
                     disabled={
                       query.isFetching ||
@@ -315,6 +332,8 @@ function CheckoutFlow({
               )}
               <Button
                 label="Alterar dias"
+                style={ui.secondaryAction}
+                labelStyle={ui.secondaryLabel}
                 disabled={checkout.busy}
                 onPress={() => {
                   setDays(selectionFrom(saved));
@@ -333,21 +352,39 @@ function CheckoutFlow({
         />
       ) : (
         <>
-          <View style={[styles.card, ui.summary]}>
-            <Text style={styles.title}>{offer.nome}</Text>
-            <Text style={styles.muted}>Valor atual do plano</Text>
-            <Text style={styles.price}>{offerMoney(offer.valor)}</Text>
+          <CheckoutOverview offer={offer} />
+          <View style={ui.selectionHeader}>
+            <Text accessibilityRole="header" style={styles.title}>
+              Dias das cestas
+            </Text>
+            <Text style={styles.muted} accessibilityLiveRegion="polite">
+              {offer.cestas.filter((basket) => !!days[basket.id]).length} de{' '}
+              {offer.cestas.length} escolhidos
+            </Text>
           </View>
-          {offer.cestas.map((basket) => (
+          {offer.cestas.map((basket, basketIndex) => (
             <View key={basket.id} style={styles.card}>
-              <Text accessibilityRole="header" style={styles.title}>
-                {basket.nome}
-              </Text>
+              <View style={ui.basketHeading}>
+                <Text style={ui.basketNumber}>
+                  {String(basketIndex + 1).padStart(2, '0')}
+                </Text>
+                <Text
+                  accessibilityRole="header"
+                  style={[styles.title, { flex: 1 }]}
+                >
+                  {basket.nome}
+                </Text>
+              </View>
               {basket.itens.map((item) => (
-                <Text key={item.id} style={styles.text}>
+                <Text key={item.id} style={styles.muted}>
                   {item.hortalica.name} · {itemQuantity(item)}
                 </Text>
               ))}
+              <Text style={ui.dayPrompt}>
+                {days[basket.id]
+                  ? `Dia escolhido: ${weekday(days[basket.id]!)}`
+                  : 'Em qual dia você prefere?'}
+              </Text>
               <View
                 accessibilityRole="radiogroup"
                 accessibilityLabel={`Dia de ${basket.nome}`}
@@ -384,18 +421,24 @@ function CheckoutFlow({
                         disabled && ui.disabled,
                       ]}
                     >
-                      <Text style={[styles.text, selected && ui.selectedText]}>
-                        {label}
-                        {used ? ' · Em uso' : ''}
+                      <Text style={[ui.dayLabel, selected && ui.selectedText]}>
+                        {
+                          ['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom'][
+                            index
+                          ]
+                        }
+                      </Text>
+                      <Text style={[ui.dayState, selected && ui.selectedText]}>
+                        {selected ? '✓' : used ? 'Em uso' : ' '}
                       </Text>
                     </Pressable>
                   );
                 })}
               </View>
               {!!days[basket.id] && (
-                <Button
-                  compact
-                  label={`Limpar dia de ${basket.nome}`}
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={`Limpar dia de ${basket.nome}`}
                   disabled={checkout.busy}
                   onPress={() =>
                     setDays((previous) => ({
@@ -403,12 +446,16 @@ function CheckoutFlow({
                       [basket.id]: undefined,
                     }))
                   }
-                />
+                  style={ui.clearDay}
+                >
+                  <Text style={ui.clearDayLabel}>Limpar escolha</Text>
+                </Pressable>
               )}
             </View>
           ))}
           <Button
             label="Revisar contratação"
+            style={ui.primaryAction}
             loading={checkout.busy}
             disabled={
               query.isFetching ||
@@ -419,31 +466,83 @@ function CheckoutFlow({
           />
         </>
       )}
-      {offer && (
-        <Button
-          compact
-          label="Atualizar oferta"
-          disabled={query.isFetching || checkout.busy}
-          onPress={retryOffer}
-        />
-      )}
       <Text style={styles.muted}>
-        Você pode sair desta tela e retomar a tentativa salva pela aba
-        Assinaturas. Dias ainda não revisados ficam apenas nesta tela.
+        Após revisar, sua tentativa fica salva e pode ser retomada em
+        Assinaturas. Nenhum pagamento é realizado nesta etapa.
       </Text>
     </>
   );
 }
+const styles = {
+  ...sharedStyles,
+  ...StyleSheet.create({
+    content: {
+      paddingHorizontal: 20,
+      paddingBottom: 28,
+      paddingTop: 8,
+      gap: 18,
+      flexGrow: 1,
+      width: '100%',
+      maxWidth: 480,
+      alignSelf: 'center',
+    },
+    heading: {
+      fontFamily: theme.fonts.semibold,
+      fontSize: 22,
+      lineHeight: 32,
+      color: theme.colors.heading,
+    },
+    title: {
+      fontFamily: theme.fonts.semibold,
+      fontSize: 16,
+      lineHeight: 24,
+      color: theme.colors.heading,
+      flexShrink: 1,
+    },
+    price: {
+      fontFamily: theme.fonts.semibold,
+      fontSize: 28,
+      lineHeight: 40,
+      color: theme.colors.heading,
+    },
+    card: {
+      padding: 16,
+      gap: 10,
+      borderRadius: 20,
+      borderWidth: 1,
+      borderColor: theme.colors.border,
+      backgroundColor: theme.colors.surface,
+    },
+  }),
+};
 const ui = StyleSheet.create({
+  intro: { gap: 4 },
   days: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   day: {
-    minHeight: 48,
-    padding: 12,
-    borderRadius: 8,
-    borderWidth: 1,
-    borderColor: '#AABCA2',
-    justifyContent: 'center',
+    minHeight: 52,
+    minWidth: 48,
+    flexBasis: '21%',
     flexGrow: 1,
+    paddingVertical: 8,
+    paddingHorizontal: 4,
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: theme.colors.border,
+    backgroundColor: theme.colors.profileBackground,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  dayLabel: {
+    fontFamily: theme.fonts.medium,
+    fontSize: 13,
+    lineHeight: 20,
+    color: theme.colors.heading,
+  },
+  dayState: {
+    fontFamily: theme.fonts.regular,
+    fontSize: 10,
+    lineHeight: 14,
+    color: theme.colors.textSecondary,
   },
   selected: {
     backgroundColor: theme.colors.primary,
@@ -451,12 +550,75 @@ const ui = StyleSheet.create({
   },
   selectedText: { color: theme.colors.surface },
   disabled: { opacity: 0.5 },
-  summary: { backgroundColor: '#F3F9EC' },
+  summary: {
+    backgroundColor: theme.colors.successBackground,
+    borderStyle: 'dashed',
+  },
   line: {
     gap: 4,
-    borderBottomWidth: 1,
-    borderBottomColor: '#AABCA2',
-    paddingBottom: 12,
+    borderTopWidth: 1,
+    borderTopColor: theme.colors.divider,
+    paddingTop: 12,
+  },
+  weekday: {
+    fontFamily: theme.fonts.medium,
+    fontSize: 14,
+    lineHeight: 22,
+    color: theme.colors.primary,
+  },
+  basketHeading: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  basketNumber: {
+    fontFamily: theme.fonts.semibold,
+    fontSize: 12,
+    lineHeight: 20,
+    color: theme.colors.primary,
+    backgroundColor: theme.colors.successBackground,
+    borderRadius: 12,
+    padding: 8,
+    overflow: 'hidden',
+  },
+  dayPrompt: {
+    fontFamily: theme.fonts.medium,
+    fontSize: 12,
+    lineHeight: 18,
+    color: theme.colors.textSecondary,
+    marginTop: 4,
+  },
+  selectionHeader: { gap: 2 },
+  clearDay: {
+    alignSelf: 'flex-end',
+    minHeight: 44,
+    justifyContent: 'center',
+    paddingHorizontal: 8,
+  },
+  clearDayLabel: {
+    fontFamily: theme.fonts.medium,
+    fontSize: 12,
+    lineHeight: 18,
+    color: theme.colors.primary,
+  },
+  primaryAction: { borderRadius: 26, minHeight: 52 },
+  secondaryAction: {
+    borderRadius: 26,
+    backgroundColor: theme.colors.surface,
+    borderWidth: 1,
+    borderColor: theme.colors.border,
+  },
+  secondaryLabel: { color: theme.colors.primary },
+  success: {
+    backgroundColor: theme.colors.successBackground,
+    alignItems: 'center',
+  },
+  successMark: {
+    fontFamily: theme.fonts.semibold,
+    fontSize: 28,
+    lineHeight: 44,
+    width: 44,
+    textAlign: 'center',
+    borderRadius: 22,
+    overflow: 'hidden',
+    color: theme.colors.surface,
+    backgroundColor: theme.colors.primary,
   },
   error: {
     fontFamily: theme.fonts.regular,
