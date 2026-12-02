@@ -4050,6 +4050,10 @@
       "description": "Endereços do usuário autenticado."
     },
     {
+      "name": "Produtores",
+      "description": "Descoberta de hortas, hortifrútis e favoritos."
+    },
+    {
       "name": "Hortaliças",
       "description": "Catálogo gerenciado pelo produtor."
     },
