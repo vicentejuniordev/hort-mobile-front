@@ -85,19 +85,30 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
-      - name: Checkout the backend contract used by this journey
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-        with:
-          repository: vicentejuniordev/hort-backend
-          token: ${{ secrets.HORT_BACKEND_READ_TOKEN }}
-          ref: 37070c154c6a09ee0b0a415b25fc53e107156273
-          path: offer-e2e-backend
-          persist-credentials: false
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
         with:
           node-version: "24"
           cache: npm
           cache-dependency-path: hort-app/package-lock.json
+      - name: Read the backend revision pinned by the mobile contract
+        id: backend-contract
+        run: |
+          node <<'NODE'
+          const fs = require('node:fs');
+          const { backendRevision } = JSON.parse(fs.readFileSync('contracts/source.json', 'utf8'));
+          if (typeof backendRevision !== 'string' || !/^[a-f0-9]{40}$/.test(backendRevision)) {
+            throw new Error('contracts/source.json must pin a full backend commit SHA.');
+          }
+          fs.appendFileSync(process.env.GITHUB_OUTPUT, `revision=${backendRevision}\n`);
+          NODE
+      - name: Checkout the backend contract used by this journey
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: vicentejuniordev/hort-backend
+          token: ${{ secrets.HORT_BACKEND_READ_TOKEN }}
+          ref: ${{ steps.backend-contract.outputs.revision }}
+          path: offer-e2e-backend
+          persist-credentials: false
       - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
         with:
           python-version: "3.12"
