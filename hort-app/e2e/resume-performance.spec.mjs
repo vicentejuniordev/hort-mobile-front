@@ -25,6 +25,7 @@ async function login(page) {
     .fill(fixture.accounts.producer.password);
   await page.getByRole('button', { name: 'Entrar', exact: true }).click();
   await expect(page.getByTestId('producer-perfil-tab')).toBeVisible();
+  return fixture;
 }
 
 test('conta retoma após access expirar com uma renovação real; rede indisponível conserva sessão', async ({
@@ -66,13 +67,19 @@ test('conta retoma após access expirar com uma renovação real; rede indispon�
       body: JSON.stringify(body),
     });
   });
-  await login(page);
+  const fixture = await login(page);
+  const profile = page.getByTestId('account-profile-content');
+  const accountError = profile.getByRole('alert');
+  const email = profile.getByText(fixture.accounts.producer.email, {
+    exact: true,
+  });
   const initialRead = page.waitForResponse(
     (response) =>
       response.url().endsWith('/auth/me/') && response.status() === 200,
   );
   await page.getByTestId('producer-perfil-tab').click();
   await initialRead;
+  await expect(email).toBeVisible();
   await visibility(page, false);
   await new Promise((resolve) =>
     setTimeout(resolve, Math.max(0, expiresAt * 1000 - Date.now() + 500)),
@@ -93,13 +100,13 @@ test('conta retoma após access expirar com uma renovação real; rede indispon�
   await visibility(page, true);
   await Promise.all([rejectedAccess, renewed, restored]);
   await expect(
-    page.getByRole('progressbar', { name: 'Atualizando dados da conta' }),
-  ).toHaveCount(0);
-  await expect(
-    page.getByText('Não foi possível atualizar os dados da conta.', {
-      exact: false,
+    profile.getByRole('progressbar', {
+      name: 'Carregando sua conta',
+      exact: true,
     }),
   ).toHaveCount(0);
+  await expect(email).toBeVisible();
+  await expect(accountError).toHaveCount(0);
   expect(refreshes).toBe(1);
   // A second foreground notification must not start another account read.
   let reads = 0;
@@ -111,11 +118,10 @@ test('conta retoma após access expirar com uma renovação real; rede indispon�
   await visibility(page, false);
   await page.route('**/api/v1/auth/me/', (route) => route.abort('failed'));
   await visibility(page, true);
-  await expect(
-    page
-      .getByText(/Não foi possível atualizar os dados da conta/)
-      .filter({ visible: true }),
-  ).toBeVisible();
+  await expect(accountError).toContainText(
+    'Não foi possível consultar sua conta.',
+  );
+  await expect(accountError).toBeVisible();
   await expect(page.getByTestId('producer-perfil-tab')).toBeVisible();
   expect(refreshes).toBe(1);
   await visibility(page, false);
@@ -126,8 +132,10 @@ test('conta retoma após access expirar com uma renovação real; rede indispon�
   );
   await visibility(page, true);
   await recovered;
+  await expect(email).toBeVisible();
+  await expect(accountError).toHaveCount(0);
   await expect(
-    page.getByRole('button', { name: 'Tentar novamente', exact: true }),
+    profile.getByRole('button', { name: 'Tentar novamente', exact: true }),
   ).toHaveCount(0);
   expect(refreshes).toBe(1);
 });
