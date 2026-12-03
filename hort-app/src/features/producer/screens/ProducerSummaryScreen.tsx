@@ -25,7 +25,7 @@ import {
 } from '../hooks';
 
 const assets = {
-  garden: require('../../../../assets/producer-account/garden-default.png'),
+  garden: require('../../../../assets/producer-account/garden-default.jpg'),
   earnings: require('../../../../assets/producer-summary/earnings.png'),
   basket: require('../../../../assets/producer-summary/basket.png'),
   delivery: require('../../../../assets/producer-summary/delivery.png'),

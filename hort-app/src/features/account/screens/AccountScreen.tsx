@@ -35,7 +35,7 @@ export default function AccountScreen() {
         <Image
           source={
             isProducer
-              ? require('../../../../assets/producer-account/garden-default.png')
+              ? require('../../../../assets/producer-account/garden-default.jpg')
               : require('../../../../assets/account/profile-illustration.png')
           }
           contentFit="cover"
