@@ -8,18 +8,21 @@ export function AccountAction({
   description,
   href,
   icon,
+  onPress,
 }: {
   title: string;
   description: string;
-  href: Href;
   icon: ImageSource;
-}) {
+} & ({ href: Href; onPress?: never } | { href?: never; onPress: () => void })) {
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={title}
       accessibilityHint={description}
-      onPress={() => router.push(href)}
+      onPress={() => {
+        if (onPress) onPress();
+        else if (href) router.push(href);
+      }}
       style={({ pressed }) => [styles.card, pressed && styles.pressed]}
     >
       <Image

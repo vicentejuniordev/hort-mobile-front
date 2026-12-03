@@ -1,4 +1,5 @@
 import { Image } from 'expo-image';
+import { useState } from 'react';
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 import { SignOutButton } from '@/features/auth/components/SignOutButton';
 import { useFocusedResource } from '@/shared/lib/useFocusedResource';
@@ -7,6 +8,7 @@ import { useSession } from '@/shared/session/SessionProvider';
 import { theme } from '@/shared/theme/tokens';
 import { PublicScreen } from '@/shared/ui/PublicScreen';
 import { Button } from '@/shared/ui/Button';
+import { NoticeDialog } from '@/shared/ui/NoticeDialog';
 import { AccountAction } from '../components/AccountAction';
 import { AccountHeader } from '../components/AccountHeader';
 import { accountStyles as common } from '../components/AccountPage';
@@ -19,16 +21,23 @@ const loadAccount = (signal: AbortSignal) =>
 export default function AccountScreen() {
   const { data, error, loading, reload } = useFocusedResource(loadAccount);
   const { session } = useSession();
+  const [notice, setNotice] = useState('');
+  const isProducer =
+    session?.mode === 'produtor' && session.user.perfis.includes('produtor');
   const account = data ?? session?.user;
   const isCustomer =
     session?.mode === 'cliente' && session.user.perfis.includes('cliente');
 
   return (
     <PublicScreen backgroundColor={theme.colors.surface}>
-      <AccountHeader />
+      <AccountHeader fallback={isProducer ? '/(produtor)/resumo' : '/'} />
       <View style={styles.profile}>
         <Image
-          source={require('../../../../assets/account/profile-illustration.png')}
+          source={
+            isProducer
+              ? require('../../../../assets/producer-account/garden-default.png')
+              : require('../../../../assets/account/profile-illustration.png')
+          }
           contentFit="cover"
           accessible={false}
           style={styles.avatar}
@@ -44,7 +53,7 @@ export default function AccountScreen() {
           </Text>
         </View>
       </View>
-      <View style={styles.content}>
+      <View testID="account-profile-content" style={styles.content}>
         <View style={styles.section}>
           <Text accessibilityRole="header" style={styles.sectionTitle}>
             Seus dados
@@ -89,6 +98,78 @@ export default function AccountScreen() {
             </View>
           ) : null}
         </View>
+        {isProducer && (
+          <>
+            <View style={styles.section}>
+              <Text accessibilityRole="header" style={styles.sectionTitle}>
+                Gerenciar horta
+              </Text>
+              <AccountAction
+                title="Editar Perfil"
+                description="Informações sobre a atualização dos seus dados."
+                icon={require('../../../../assets/account/profile.svg')}
+                onPress={() =>
+                  setNotice(
+                    'A edição do nome e dos dados do perfil ainda não está disponível. Você pode gerenciar seus endereços em Meus endereços.',
+                  )
+                }
+              />
+              <AccountAction
+                title="Meus produtos"
+                description="Cadastre e organize os produtos da sua horta."
+                href="/(produtor)/produtos"
+                icon={require('../../../../assets/account/baskets.svg')}
+              />
+              <AccountAction
+                title="Meus planos"
+                description="Gerencie seus planos, cestas e publicações."
+                href="/(produtor)/planos"
+                icon={require('../../../../assets/account/subscriptions.svg')}
+              />
+              <AccountAction
+                title="Horários de funcionamento"
+                description="Horários ainda indisponíveis no app."
+                icon={require('../../../../assets/account/hours.svg')}
+                onPress={() =>
+                  setNotice(
+                    'Os horários de funcionamento ainda não estão disponíveis no app.',
+                  )
+                }
+              />
+            </View>
+            <View style={styles.section}>
+              <Text accessibilityRole="header" style={styles.sectionTitle}>
+                Finanças e entregas
+              </Text>
+              <AccountAction
+                title="Entregas e ganhos"
+                description="Confirme entregas e registre os valores recebidos."
+                href="/(produtor)/resumo/entregas"
+                icon={require('../../../../assets/account/deliveries.svg')}
+              />
+              <AccountAction
+                title="Repasses e conta bancária"
+                description="Pagamentos e transferências ainda indisponíveis."
+                icon={require('../../../../assets/account/payments.svg')}
+                onPress={() =>
+                  setNotice(
+                    'Repasses e conta bancária ainda não estão disponíveis. O app não realiza pagamentos ou transferências.',
+                  )
+                }
+              />
+              <AccountAction
+                title="Histórico de assinaturas"
+                description="Consulta de assinaturas ainda indisponível."
+                icon={require('../../../../assets/account/subscriptions.svg')}
+                onPress={() =>
+                  setNotice(
+                    'O histórico de assinaturas do produtor ainda não está disponível no app.',
+                  )
+                }
+              />
+            </View>
+          </>
+        )}
         {isCustomer && (
           <View style={styles.section}>
             <Text accessibilityRole="header" style={styles.sectionTitle}>
@@ -142,6 +223,12 @@ export default function AccountScreen() {
           <DeletionLink />
         </View>
       </View>
+      <NoticeDialog
+        title="Disponibilidade"
+        visible={!!notice}
+        message={notice}
+        onClose={() => setNotice('')}
+      />
     </PublicScreen>
   );
 }
