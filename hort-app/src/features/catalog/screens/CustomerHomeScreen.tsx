@@ -157,19 +157,6 @@ export default function CustomerHomeScreen() {
                   accessible={false}
                 />
               </Pressable>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel="Ver minhas assinaturas"
-                onPress={() => router.push('/(cliente)/assinaturas')}
-                style={styles.action}
-              >
-                <Image
-                  source={require('../../../../assets/home/cart.svg')}
-                  style={styles.actionIcon}
-                  contentFit="contain"
-                  accessible={false}
-                />
-              </Pressable>
             </View>
             {address.isError && (
               <Text accessibilityRole="alert" style={styles.locationNotice}>
