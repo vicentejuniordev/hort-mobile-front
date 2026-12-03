@@ -18,10 +18,11 @@ export function SubscriptionPage({
   children,
   back = false,
   fallback = '/(cliente)/assinaturas',
-}: PropsWithChildren<{ back?: boolean; fallback?: Href }>) {
+  testID,
+}: PropsWithChildren<{ back?: boolean; fallback?: Href; testID?: string }>) {
   return (
     <SafeAreaView edges={['top', 'left', 'right']} style={styles.screen}>
-      <View style={styles.page}>
+      <View testID={testID} style={styles.page}>
         <AccountHeader back={back} fallback={fallback} />
         {children}
       </View>

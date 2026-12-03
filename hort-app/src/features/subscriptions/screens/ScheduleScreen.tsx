@@ -89,7 +89,11 @@ export default function ScheduleScreen() {
   const rows = query.failure && !query.failure.canRetry ? [] : query.schedules;
   const retry = () => void refresh();
   return (
-    <SubscriptionPage>
+    <SubscriptionPage
+      back
+      fallback="/(cliente)/catalogo"
+      testID="customer-schedule-screen"
+    >
       <FlatList
         ref={list}
         data={rows}

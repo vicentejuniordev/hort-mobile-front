@@ -7,7 +7,7 @@ export default function Layout() {
   const insets = useSafeAreaInsets();
   return (
     <Tabs
-      backBehavior="initialRoute"
+      backBehavior="history"
       screenOptions={{
         headerShown: false,
         tabBarStyle: {
