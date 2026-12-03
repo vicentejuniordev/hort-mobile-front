@@ -4871,6 +4871,10 @@
       "description": "Descoberta de hortas, hortifrútis e favoritos."
     },
     {
+      "name": "Produtor",
+      "description": "Resumo da produção, entregas e recebimentos manuais."
+    },
+    {
       "name": "Hortaliças",
       "description": "Catálogo gerenciado pelo produtor."
     },
