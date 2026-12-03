@@ -2,7 +2,7 @@ import { readFile } from 'node:fs/promises';
 import { expect, test } from '@playwright/test';
 import { connectAPI } from './support.mjs';
 
-test('home do produtor usa resumo privado, gerencia cestas e escolhe plano para nova cesta', async ({
+test('home do produtor mostra planos ativos sem duplicar cestas e permite criar rascunho', async ({
   page,
   request,
 }, testInfo) => {
@@ -20,6 +20,16 @@ test('home do produtor usa resumo privado, gerencia cestas e escolhe plano para 
   );
   expect(summaryResponse.ok()).toBe(true);
   const summary = await summaryResponse.json();
+  const plansResponse = await request.get(
+    'http://127.0.0.1:8214/api/v1/planos/?is_ativo=true&page_size=2&ordering=id',
+    {
+      headers: { Authorization: `Bearer ${token}` },
+    },
+  );
+  expect(plansResponse.ok()).toBe(true);
+  const plans = await plansResponse.json();
+  expect(plans.results.length).toBe(2);
+  expect(plans.results.every((plan) => plan.is_ativo)).toBe(true);
   expect(summary.cestas_ativas_total).toBe(9);
   expect(summary.ganhos_hoje).toMatch(/^\d+\.\d{2}$/);
   expect(summary.entregas_concluidas_hoje).toBeGreaterThanOrEqual(0);
@@ -46,18 +56,41 @@ test('home do produtor usa resumo privado, gerencia cestas e escolhe plano para 
   ).toBeVisible();
   for (const width of [393, 320]) {
     await page.setViewportSize({ width, height: 852 });
-    const basket = summary.cestas_ativas[0];
-    const manage = page.getByRole('button', {
-      name: `Gerenciar cesta ${basket.nome} do plano ${basket.plano_nome}`,
-      exact: true,
-    });
-    await expect(manage).toBeVisible();
+    for (const [route, label] of Object.entries({
+      resumo: 'Início',
+      produtos: 'Produtos',
+      planos: 'Planos',
+      perfil: 'Perfil',
+    })) {
+      const tab = page.getByTestId(`producer-${route}-tab`);
+      await expect(tab.getByText(label, { exact: true })).toBeVisible();
+      const bounds = await tab.boundingBox();
+      expect(bounds.height).toBeGreaterThanOrEqual(48);
+      expect(bounds.x).toBeGreaterThanOrEqual(0);
+      expect(bounds.x + bounds.width).toBeLessThanOrEqual(width);
+    }
+    await expect(page.getByTestId('producer-resumo-indicator')).toBeVisible();
+    const cards = page.getByRole('button', { name: /^Gerenciar plano / });
+    await expect(cards).toHaveCount(plans.results.length);
+    for (const plan of plans.results) {
+      await expect(
+        page.getByRole('button', {
+          name: `Gerenciar plano ${plan.nome}`,
+          exact: true,
+        }),
+      ).toBeVisible();
+    }
     await expect(
-      page.getByText(
-        `Exibindo 2 de 9 cestas. Consulte as demais em Ver planos.`,
-        { exact: true },
-      ),
-    ).toBeVisible();
+      page.getByRole('button', { name: /^Gerenciar cesta / }),
+    ).toHaveCount(0);
+    if (plans.count > plans.results.length) {
+      await expect(
+        page.getByText(
+          `Exibindo ${plans.results.length} de ${plans.count} planos ativos. Consulte os demais em Ver planos.`,
+          { exact: true },
+        ),
+      ).toBeVisible();
+    }
     await expect
       .poll(() =>
         page
@@ -86,45 +119,33 @@ test('home do produtor usa resumo privado, gerencia cestas e escolhe plano para 
     path: testInfo.outputPath('producer-summary-report-320.png'),
   });
   await page
-    .getByRole('button', { name: /^Gerenciar cesta/ })
-    .first()
-    .click();
-  await expect(page).toHaveURL(
-    new RegExp(
-      `/planos/${summary.cestas_ativas[0].plano}/cestas/${summary.cestas_ativas[0].id}/?$`,
-    ),
-  );
-  await page.getByTestId('producer-resumo-tab').click();
-  await page
-    .getByRole('button', { name: 'Adicionar nova cesta', exact: true })
-    .click();
-  await expect(
-    page.getByRole('heading', { name: 'Adicionar nova cesta', exact: true }),
-  ).toBeVisible();
-  await page
     .getByRole('button', {
-      name: 'Adicionar cesta em Beta MOB-23: rascunho vazio',
+      name: `Gerenciar plano ${plans.results[0].nome}`,
       exact: true,
     })
     .click();
-  await expect(page).toHaveURL(
-    new RegExp(`/planos/${fixture.plans.empty.id}/cestas/nova/?$`),
-  );
+  await expect(page).toHaveURL(new RegExp(`/planos/${plans.results[0].id}/?$`));
+  await page.getByTestId('producer-resumo-tab').click();
   await page
-    .getByLabel('Nome da Cesta', { exact: true })
-    .fill('Cesta da home do produtor');
+    .getByRole('button', { name: 'Adicionar novo plano', exact: true })
+    .click();
+  await expect(page).toHaveURL(/\/planos\/novo\/?$/);
   await page
-    .getByRole('button', { name: 'Cadastrar Cesta', exact: true })
+    .getByLabel('Nome do Plano', { exact: true })
+    .fill('Plano da home do produtor');
+  await page.getByLabel('Categoria', { exact: true }).fill('Hortaliças');
+  await page
+    .getByRole('button', { name: 'Cadastrar Rascunho', exact: true })
     .click();
   await expect(
     page.getByRole('heading', {
-      name: 'Cesta da home do produtor',
+      name: 'Plano da home do produtor',
       exact: true,
     }),
   ).toBeVisible();
   expect(
     writes.filter(
-      (write) => write.path === '/api/v1/cestas/' && write.status === 201,
+      (write) => write.path === '/api/v1/planos/' && write.status === 201,
     ),
   ).toHaveLength(1);
   await page.getByTestId('producer-resumo-tab').click();
@@ -178,6 +199,69 @@ test('home do produtor permite tentar novamente quando o resumo falha', async ({
     .getByRole('button', { name: 'Tentar novamente', exact: true })
     .click();
   await expect(
-    page.getByRole('heading', { name: 'Suas cestas ativas', exact: true }),
+    page.getByRole('heading', { name: 'Planos ativos', exact: true }),
   ).toBeVisible();
 });
+
+for (const state of ['empty', 'error']) {
+  test(`planos ativos trata lista ${state} e mantém o resumo disponível`, async ({
+    page,
+  }) => {
+    const fixture = JSON.parse(
+      await readFile(process.env.HORT_E2E_MANIFEST, 'utf8'),
+    );
+    await connectAPI(page);
+    let simulated = true;
+    await page.route('**/api/v1/planos/?is_ativo=true*', (route) => {
+      if (route.request().method() !== 'GET' || !simulated)
+        return route.fallback();
+      return route.fulfill({
+        status: state === 'empty' ? 200 : 503,
+        contentType: 'application/json',
+        body: JSON.stringify(
+          state === 'empty'
+            ? { count: 0, next: null, previous: null, results: [] }
+            : { detail: 'Indisponível temporariamente' },
+        ),
+      });
+    });
+    await page.goto('/login');
+    await page
+      .getByLabel('E-mail', { exact: true })
+      .fill(fixture.accounts.producer.email);
+    await page
+      .getByLabel('Senha', { exact: true })
+      .fill(fixture.accounts.producer.password);
+    await page.getByRole('button', { name: 'Entrar', exact: true }).click();
+    await expect(
+      page.getByRole('button', { name: /^Ver ganhos de hoje:/ }),
+    ).toBeEnabled();
+    if (state === 'empty') {
+      await expect(
+        page.getByText('Seu próximo plano começa aqui', { exact: true }),
+      ).toBeVisible();
+      await expect(
+        page.getByRole('button', { name: 'Adicionar novo plano', exact: true }),
+      ).toBeEnabled();
+      await expect(
+        page.getByRole('button', { name: /^Gerenciar plano / }),
+      ).toHaveCount(0);
+    } else {
+      await expect(
+        page.getByText('Não foi possível carregar seus planos ativos.', {
+          exact: true,
+        }),
+      ).toBeVisible();
+      await expect(
+        page.getByText('Seu próximo plano começa aqui', { exact: true }),
+      ).toHaveCount(0);
+      simulated = false;
+      await page
+        .getByRole('button', { name: 'Tentar carregar planos', exact: true })
+        .click();
+      await expect(
+        page.getByRole('button', { name: /^Gerenciar plano / }),
+      ).toHaveCount(2);
+    }
+  });
+}

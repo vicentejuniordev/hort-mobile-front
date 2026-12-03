@@ -17,16 +17,19 @@ import { useSession } from '@/shared/session/SessionProvider';
 import { theme } from '@/shared/theme/tokens';
 import { Button } from '@/shared/ui/Button';
 import { NoticeDialog } from '@/shared/ui/NoticeDialog';
-import { ProducerBasketPlanPicker } from '../components/ProducerBasketPlanPicker';
 import { WeeklyScheduleChart } from '../components/WeeklyScheduleChart';
-import { useProducerSummary, type ProducerSummary } from '../hooks';
+import {
+  useProducerActivePlans,
+  useProducerSummary,
+  type ActiveProducerPlan,
+} from '../hooks';
 
 const assets = {
   garden: require('../../../../assets/producer-account/garden-default.png'),
   earnings: require('../../../../assets/producer-summary/earnings.png'),
   basket: require('../../../../assets/producer-summary/basket.png'),
   delivery: require('../../../../assets/producer-summary/delivery.png'),
-  produce: require('../../../../assets/producer-summary/produce.png'),
+  plan: require('../../../../assets/account/subscriptions.svg'),
   add: require('../../../../assets/producer-summary/add.svg'),
   notification: require('../../../../assets/producer-summary/notification.svg'),
 };
@@ -38,6 +41,7 @@ function Metric({
   actionLabel,
   onPress,
   disabled,
+  featured = false,
 }: {
   icon: ImageSource;
   value: string;
@@ -45,57 +49,74 @@ function Metric({
   actionLabel: string;
   onPress: () => void;
   disabled?: boolean;
+  featured?: boolean;
 }) {
   return (
     <Pressable
-      style={({ pressed }) => [styles.metric, pressed && styles.pressed]}
+      style={({ pressed }) => [
+        styles.metric,
+        featured && styles.featuredMetric,
+        pressed && styles.pressed,
+      ]}
       accessibilityRole="button"
       accessibilityLabel={`${actionLabel}: ${value}`}
       accessibilityState={{ disabled: !!disabled }}
       disabled={disabled}
       onPress={onPress}
     >
-      <Image
-        source={icon}
-        contentFit="contain"
-        style={styles.metricIcon}
-        accessible={false}
-      />
-      <Text style={styles.metricValue}>{value}</Text>
-      <Text style={styles.metricLabel}>{label}</Text>
+      <View
+        style={[styles.metricIconWrap, featured && styles.featuredIconWrap]}
+      >
+        <Image
+          source={icon}
+          contentFit="contain"
+          style={styles.metricIcon}
+          accessible={false}
+        />
+      </View>
+      <View style={styles.metricCopy}>
+        <Text style={[styles.metricLabel, featured && styles.featuredLabel]}>
+          {label}
+        </Text>
+        <Text style={[styles.metricValue, featured && styles.featuredValue]}>
+          {value}
+        </Text>
+      </View>
     </Pressable>
   );
 }
 
-function BasketCard({
-  basket,
-}: {
-  basket: ProducerSummary['cestas_ativas'][number];
-}) {
+function PlanCard({ plan }: { plan: ActiveProducerPlan }) {
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`Gerenciar cesta ${basket.nome} do plano ${basket.plano_nome}`}
+      accessibilityLabel={`Gerenciar plano ${plan.nome}`}
       onPress={() =>
         router.push({
-          pathname: '/(produtor)/planos/[id]/cestas/[cestaId]',
-          params: { id: basket.plano, cestaId: basket.id },
+          pathname: '/(produtor)/planos/[id]',
+          params: { id: plan.id },
         })
       }
-      style={({ pressed }) => [styles.basketCard, pressed && styles.pressed]}
+      style={({ pressed }) => [styles.planCard, pressed && styles.pressed]}
     >
-      <View style={styles.basketTitleRow}>
-        <Image
-          source={assets.produce}
-          contentFit="contain"
-          style={styles.produce}
-          accessible={false}
-        />
-        <Text style={styles.basketName}>{basket.nome}</Text>
+      <View style={styles.planIdentity}>
+        <View style={styles.planIconWrap}>
+          <Image
+            source={assets.plan}
+            style={styles.planIcon}
+            contentFit="contain"
+            accessible={false}
+          />
+        </View>
+        <View style={styles.planCopy}>
+          <Text style={styles.planName}>{plan.nome}</Text>
+          <Text style={styles.planCategory}>{plan.categoria}</Text>
+        </View>
+        <Text style={styles.planStatus}>Ativo</Text>
       </View>
-      <Text style={styles.planName}>{basket.plano_nome}</Text>
-      <View style={styles.manage}>
-        <Text style={styles.manageText}>Gerenciar</Text>
+      <View style={styles.planFooter}>
+        <Text style={styles.planPrice}>{offerMoney(plan.valor)}</Text>
+        <Text style={styles.manageText}>Gerenciar plano</Text>
       </View>
     </Pressable>
   );
@@ -104,11 +125,14 @@ function BasketCard({
 export default function ProducerSummaryScreen() {
   const { session } = useSession();
   const query = useProducerSummary();
+  const plansQuery = useProducerActivePlans();
+  const plans = plansQuery.isError ? undefined : plansQuery.data;
   const data = query.isError ? undefined : query.data;
   const [showInfo, setShowInfo] = useState(false);
-  const [showPicker, setShowPicker] = useState(false);
   const refresh = () => {
     if (!query.isFetching) void query.refetch({ cancelRefetch: false });
+    if (!plansQuery.isFetching)
+      void plansQuery.refetch({ cancelRefetch: false });
   };
   return (
     <SafeAreaView edges={['top', 'left', 'right']} style={styles.safe}>
@@ -116,7 +140,7 @@ export default function ProducerSummaryScreen() {
         contentContainerStyle={styles.scroll}
         refreshControl={
           <RefreshControl
-            refreshing={query.isRefetching}
+            refreshing={query.isRefetching || plansQuery.isRefetching}
             onRefresh={refresh}
             tintColor={theme.colors.primary}
             colors={[theme.colors.primary]}
@@ -141,9 +165,11 @@ export default function ProducerSummaryScreen() {
         </View>
         <View style={styles.content}>
           <View style={styles.greetingRow}>
-            <Text accessibilityRole="header" style={styles.greeting}>
-              Olá, {data?.nome_produtor ?? session?.user.nome ?? 'produtor'}
-            </Text>
+            <View style={styles.greetingCopy}>
+              <Text accessibilityRole="header" style={styles.greeting}>
+                Olá, {data?.nome_produtor ?? session?.user.nome ?? 'produtor'}
+              </Text>
+            </View>
             <Pressable
               accessibilityRole="button"
               accessibilityLabel="Sobre os indicadores do produtor"
@@ -152,70 +178,78 @@ export default function ProducerSummaryScreen() {
             >
               <Image
                 source={assets.notification}
+                tintColor={theme.colors.primary}
                 contentFit="contain"
                 style={styles.notification}
                 accessible={false}
               />
             </Pressable>
           </View>
-          <View style={styles.metrics}>
-            <Metric
-              icon={assets.earnings}
-              value={
-                data?.ganhos_hoje == null ? '—' : offerMoney(data.ganhos_hoje)
-              }
-              label="Ganhos de hoje"
-              actionLabel="Ver ganhos de hoje"
-              disabled={!data}
-              onPress={() =>
-                router.push({
-                  pathname: '/(produtor)/resumo/entregas',
-                  params: { aba: 'recebimentos', data: data?.data_referencia },
-                })
-              }
-            />
-            <Metric
-              icon={assets.basket}
-              value={data ? String(data.cestas_pendentes_hoje) : '—'}
-              label="Cestas para enviar"
-              actionLabel="Ver cestas pendentes de hoje"
-              disabled={!data}
-              onPress={() =>
-                router.push({
-                  pathname: '/(produtor)/resumo/entregas',
-                  params: {
-                    aba: 'entregas',
-                    situacao: 'pendentes',
-                    data: data?.data_referencia,
-                  },
-                })
-              }
-            />
-            <Metric
-              icon={assets.delivery}
-              value={
-                data?.entregas_concluidas_hoje == null
-                  ? '—'
-                  : String(data.entregas_concluidas_hoje)
-              }
-              label="Entregas concluídas"
-              actionLabel="Ver entregas concluídas de hoje"
-              disabled={!data}
-              onPress={() =>
-                router.push({
-                  pathname: '/(produtor)/resumo/entregas',
-                  params: {
-                    aba: 'entregas',
-                    situacao: 'concluidas',
-                    data: data?.data_referencia,
-                  },
-                })
-              }
-            />
+          <View style={styles.overview}>
+            <Text style={styles.overviewTitle}>Resumo de hoje</Text>
+            <View style={styles.metrics}>
+              <Metric
+                featured
+                icon={assets.earnings}
+                value={
+                  data?.ganhos_hoje == null ? '—' : offerMoney(data.ganhos_hoje)
+                }
+                label="Ganhos de hoje"
+                actionLabel="Ver ganhos de hoje"
+                disabled={!data}
+                onPress={() =>
+                  router.push({
+                    pathname: '/(produtor)/resumo/entregas',
+                    params: {
+                      aba: 'recebimentos',
+                      data: data?.data_referencia,
+                    },
+                  })
+                }
+              />
+              <Metric
+                icon={assets.basket}
+                value={data ? String(data.cestas_pendentes_hoje) : '—'}
+                label="Cestas para enviar"
+                actionLabel="Ver cestas pendentes de hoje"
+                disabled={!data}
+                onPress={() =>
+                  router.push({
+                    pathname: '/(produtor)/resumo/entregas',
+                    params: {
+                      aba: 'entregas',
+                      situacao: 'pendentes',
+                      data: data?.data_referencia,
+                    },
+                  })
+                }
+              />
+              <Metric
+                icon={assets.delivery}
+                value={
+                  data?.entregas_concluidas_hoje == null
+                    ? '—'
+                    : String(data.entregas_concluidas_hoje)
+                }
+                label="Entregas concluídas"
+                actionLabel="Ver entregas concluídas de hoje"
+                disabled={!data}
+                onPress={() =>
+                  router.push({
+                    pathname: '/(produtor)/resumo/entregas',
+                    params: {
+                      aba: 'entregas',
+                      situacao: 'concluidas',
+                      data: data?.data_referencia,
+                    },
+                  })
+                }
+              />
+            </View>
+            <Text style={styles.availability}>
+              Ganhos correspondem aos recebimentos confirmados pelo produtor.
+            </Text>
           </View>
-          <Text style={styles.availability}>
-            Ganhos correspondem aos recebimentos confirmados pelo produtor.
-          </Text>
 
           {query.isPending || query.isError ? (
             <CatalogState
@@ -240,7 +274,7 @@ export default function ProducerSummaryScreen() {
                       accessibilityRole="header"
                       style={styles.sectionTitle}
                     >
-                      Suas cestas ativas
+                      Planos ativos
                     </Text>
                     <Pressable
                       accessibilityRole="button"
@@ -251,34 +285,53 @@ export default function ProducerSummaryScreen() {
                       <Text style={styles.link}>Ver planos</Text>
                     </Pressable>
                   </View>
-                  {data.cestas_ativas.length ? (
-                    <View style={styles.basketGrid}>
-                      {data.cestas_ativas.map((basket) => (
-                        <BasketCard key={basket.id} basket={basket} />
+                  {plansQuery.isPending || plansQuery.isError ? (
+                    <CatalogState
+                      loading={plansQuery.isPending}
+                      message={
+                        plansQuery.isPending
+                          ? 'Carregando seus planos ativos…'
+                          : 'Não foi possível carregar seus planos ativos.'
+                      }
+                      action={
+                        plansQuery.isError
+                          ? {
+                              label: 'Tentar carregar planos',
+                              run: () => {
+                                void plansQuery.refetch({
+                                  cancelRefetch: false,
+                                });
+                              },
+                            }
+                          : undefined
+                      }
+                    />
+                  ) : plans?.results.length ? (
+                    <View style={styles.planList}>
+                      {plans.results.map((plan) => (
+                        <PlanCard key={plan.id} plan={plan} />
                       ))}
                     </View>
                   ) : (
                     <View style={styles.empty}>
                       <Text style={styles.emptyTitle}>
-                        Sua próxima colheita começa aqui
+                        Seu próximo plano começa aqui
                       </Text>
                       <Text style={styles.emptyText}>
-                        As cestas dos seus planos publicados aparecerão neste
-                        espaço.
+                        Publique um plano para que ele apareça neste espaço.
                       </Text>
                     </View>
                   )}
-                  {data.cestas_ativas_total > data.cestas_ativas.length && (
+                  {plans && plans.count > plans.results.length && (
                     <Text style={styles.availability}>
-                      Exibindo {data.cestas_ativas.length} de{' '}
-                      {data.cestas_ativas_total} cestas. Consulte as demais em
-                      Ver planos.
+                      Exibindo {plans.results.length} de {plans.count} planos
+                      ativos. Consulte os demais em Ver planos.
                     </Text>
                   )}
                   <Pressable
                     accessibilityRole="button"
-                    accessibilityLabel="Adicionar nova cesta"
-                    onPress={() => setShowPicker(true)}
+                    accessibilityLabel="Adicionar novo plano"
+                    onPress={() => router.push('/(produtor)/planos/novo')}
                     style={({ pressed }) => [
                       styles.addButton,
                       pressed && styles.pressed,
@@ -286,17 +339,26 @@ export default function ProducerSummaryScreen() {
                   >
                     <Image
                       source={assets.add}
+                      tintColor={theme.colors.primary}
                       style={styles.addIcon}
                       contentFit="contain"
                       accessible={false}
                     />
-                    <Text style={styles.addText}>Adicionar nova cesta</Text>
+                    <Text style={styles.addText}>Adicionar novo plano</Text>
                   </Pressable>
                 </View>
                 <View style={styles.section}>
-                  <Text accessibilityRole="header" style={styles.sectionTitle}>
-                    Relatório de entregas
-                  </Text>
+                  <View>
+                    <Text
+                      accessibilityRole="header"
+                      style={styles.sectionTitle}
+                    >
+                      Relatório de entregas
+                    </Text>
+                    <Text style={styles.sectionSubtitle}>
+                      Acompanhe o ritmo da sua semana.
+                    </Text>
+                  </View>
                   <WeeklyScheduleChart schedule={data.relatorio_semanal} />
                 </View>
               </>
@@ -317,12 +379,14 @@ export default function ProducerSummaryScreen() {
                 label="Ver produtos"
                 onPress={() => router.navigate('/(produtor)/produtos')}
                 style={styles.shortcut}
+                labelStyle={styles.shortcutLabel}
               />
               <Button
                 compact
                 label="Ver planos"
                 onPress={() => router.navigate('/(produtor)/planos')}
                 style={styles.shortcut}
+                labelStyle={styles.shortcutLabel}
               />
             </View>
           </View>
@@ -334,167 +398,242 @@ export default function ProducerSummaryScreen() {
         message="Ganhos de hoje somam os recebimentos confirmados pelo produtor nesta data. Conclua cada entrega e registre o valor recebido em Entregas e ganhos. O gráfico organiza as entregas concluídas e pendentes da semana pela data prevista."
         onClose={() => setShowInfo(false)}
       />
-      {showPicker && (
-        <ProducerBasketPlanPicker onClose={() => setShowPicker(false)} />
-      )}
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: theme.colors.surface },
+  safe: { flex: 1, backgroundColor: theme.colors.profileBackground },
   scroll: {
     flexGrow: 1,
     width: '100%',
     maxWidth: 480,
     alignSelf: 'center',
-    paddingBottom: 24,
+    paddingBottom: 28,
   },
   avatarTarget: {
     position: 'absolute',
     left: 20,
-    top: 21,
-    minWidth: 58,
+    top: 13,
+    minWidth: 48,
     minHeight: 48,
     justifyContent: 'center',
   },
-  avatar: { width: 58, height: 40, borderRadius: 100 },
-  content: { paddingHorizontal: 16, paddingTop: 20 },
+  avatar: {
+    width: 48,
+    height: 48,
+    borderRadius: 24,
+    borderWidth: 2,
+    borderColor: theme.colors.surface,
+  },
+  content: { paddingHorizontal: 20, paddingTop: 8 },
   greetingRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
-    marginBottom: 24,
+    gap: 12,
+    marginBottom: 16,
   },
+  greetingCopy: { flex: 1, gap: 4 },
   greeting: {
-    flex: 1,
     fontFamily: theme.fonts.semibold,
     fontSize: 15.531,
     lineHeight: 24,
-    color: '#1B5E20',
+    color: theme.colors.heading,
   },
   iconButton: {
     width: 48,
     height: 48,
+    borderRadius: 24,
+    borderWidth: 1,
+    borderColor: theme.colors.border,
+    backgroundColor: theme.colors.surface,
     alignItems: 'center',
     justifyContent: 'center',
   },
   notification: { width: 20, height: 20 },
-  metrics: { flexDirection: 'row', gap: 16 },
-  metric: {
-    flex: 1,
-    minWidth: 0,
-    minHeight: 115,
-    paddingVertical: 14,
-    paddingHorizontal: 5,
-    gap: 5,
+  overview: {
+    padding: 12,
+    borderRadius: 18,
+    backgroundColor: theme.colors.successBackground,
     borderWidth: 1,
-    borderColor: '#AABCA2',
-    borderRadius: 10,
-    backgroundColor: '#EEF2EE',
-    alignItems: 'center',
+    borderColor: theme.colors.border,
   },
-  metricIcon: { width: 34, height: 34 },
+  overviewTitle: {
+    fontFamily: theme.fonts.medium,
+    fontSize: 13,
+    lineHeight: 20,
+    color: theme.colors.heading,
+    marginBottom: 12,
+  },
+  metrics: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
+  metric: {
+    flexGrow: 1,
+    flexBasis: '45%',
+    minWidth: 0,
+    padding: 12,
+    gap: 8,
+    borderWidth: 1,
+    borderColor: theme.colors.border,
+    borderRadius: 12,
+    backgroundColor: theme.colors.surface,
+  },
+  featuredMetric: {
+    flexBasis: '100%',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+  },
+  metricIconWrap: {
+    width: 32,
+    height: 32,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  featuredIconWrap: {
+    width: 40,
+    height: 40,
+    borderRadius: 12,
+    backgroundColor: theme.colors.successBackground,
+  },
+  metricIcon: { width: 28, height: 28 },
+  metricCopy: { flexShrink: 1, gap: 3 },
   metricValue: {
     fontFamily: theme.fonts.footer,
-    fontSize: 12,
-    lineHeight: 18,
-    textAlign: 'center',
-    color: theme.colors.text,
+    fontSize: 18,
+    lineHeight: 24,
+    color: theme.colors.heading,
+    flexShrink: 1,
   },
   metricLabel: {
     fontFamily: theme.fonts.semibold,
     fontSize: 11,
     lineHeight: 16,
-    color: theme.colors.text,
-    textAlign: 'center',
+    color: theme.colors.textSecondary,
   },
+  featuredLabel: { color: theme.colors.heading },
+  featuredValue: { color: theme.colors.primary, fontSize: 24, lineHeight: 30 },
   availability: {
     fontFamily: theme.fonts.regular,
-    fontSize: 10,
-    lineHeight: 16,
+    fontSize: 11,
+    lineHeight: 18,
     color: theme.colors.textSecondary,
     marginTop: 10,
   },
-  section: { marginTop: 26, gap: 16 },
+  section: { marginTop: 28, gap: 14 },
   sectionHeading: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   sectionTitle: {
     flex: 1,
     fontFamily: theme.fonts.semibold,
     fontSize: 15.33,
     lineHeight: 24,
-    color: '#1B5E20',
+    color: theme.colors.heading,
+  },
+  sectionSubtitle: {
+    fontFamily: theme.fonts.regular,
+    fontSize: 12,
+    lineHeight: 20,
+    color: theme.colors.textSecondary,
+    marginTop: 4,
   },
   textButton: { minHeight: 48, paddingHorizontal: 4, justifyContent: 'center' },
   link: {
     fontFamily: theme.fonts.medium,
-    fontSize: 11,
+    fontSize: 12,
     lineHeight: 18,
     color: theme.colors.primary,
   },
-  basketGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
-  basketCard: {
-    width: '47%',
-    flexGrow: 1,
-    maxWidth: '49%',
-    minHeight: 120,
+  planList: { gap: 12 },
+  planCard: {
     borderWidth: 1,
-    borderColor: '#AABCA2',
-    borderRadius: 12,
-    backgroundColor: '#F9F9F9',
-    padding: 10,
-    gap: 8,
-    boxShadow: '0px 3px 4px rgba(0, 0, 0, 0.15)',
+    borderColor: theme.colors.border,
+    borderRadius: 16,
+    backgroundColor: theme.colors.surface,
+    padding: 14,
+    gap: 14,
   },
-  basketTitleRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  produce: { width: 22, height: 22 },
-  basketName: {
-    flex: 1,
+  planIdentity: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  planIconWrap: {
+    width: 40,
+    height: 40,
+    borderRadius: 12,
+    backgroundColor: theme.colors.successBackground,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  planIcon: { width: 24, height: 24 },
+  planCopy: { flex: 1, gap: 4 },
+  planName: {
     fontFamily: theme.fonts.semibold,
     fontSize: 12,
     lineHeight: 18,
-    color: theme.colors.text,
+    color: theme.colors.heading,
   },
-  planName: {
+  planCategory: {
     fontFamily: theme.fonts.regular,
     fontSize: 10,
     lineHeight: 16,
     color: theme.colors.textSecondary,
   },
-  manage: {
-    alignSelf: 'center',
-    marginTop: 'auto',
-    paddingHorizontal: 16,
-    paddingVertical: 7,
-    minHeight: 32,
-    borderRadius: 5,
-    backgroundColor: theme.colors.primary,
-    justifyContent: 'center',
+  planStatus: {
+    fontFamily: theme.fonts.footer,
+    fontSize: 11,
+    lineHeight: 18,
+    color: theme.colors.primary,
+    backgroundColor: theme.colors.successBackground,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 8,
+  },
+  planFooter: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 8,
+    borderTopWidth: 1,
+    borderTopColor: theme.colors.divider,
+    paddingTop: 10,
+  },
+  planPrice: {
+    fontFamily: theme.fonts.footer,
+    fontSize: 16,
+    lineHeight: 22,
+    color: theme.colors.heading,
   },
   manageText: {
     fontFamily: theme.fonts.footer,
     fontSize: 11,
-    color: theme.colors.surface,
+    lineHeight: 18,
+    color: theme.colors.primary,
   },
   addButton: {
     minHeight: 48,
-    borderRadius: 10,
-    paddingHorizontal: 20,
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: theme.colors.primary,
+    paddingHorizontal: 16,
     paddingVertical: 12,
     flexDirection: 'row',
-    alignSelf: 'center',
+    justifyContent: 'center',
     alignItems: 'center',
     gap: 10,
-    backgroundColor: theme.colors.primary,
+    backgroundColor: theme.colors.surface,
   },
   addIcon: { width: 14, height: 14 },
   addText: {
     fontFamily: theme.fonts.footer,
     fontSize: 12,
     lineHeight: 20,
-    color: theme.colors.surface,
+    color: theme.colors.primary,
   },
-  empty: { padding: 20, gap: 8, borderRadius: 12, backgroundColor: '#EEF2EE' },
+  empty: {
+    padding: 20,
+    gap: 8,
+    borderRadius: 18,
+    backgroundColor: theme.colors.surface,
+    borderWidth: 1,
+    borderColor: theme.colors.border,
+  },
   emptyTitle: {
     fontFamily: theme.fonts.medium,
     fontSize: 14,
@@ -507,8 +646,21 @@ const styles = StyleSheet.create({
     lineHeight: 20,
     color: theme.colors.textSecondary,
   },
-  shortcuts: { marginTop: 28, gap: 12 },
+  shortcuts: {
+    marginTop: 28,
+    gap: 12,
+    padding: 16,
+    borderRadius: 20,
+    backgroundColor: theme.colors.surface,
+    borderWidth: 1,
+    borderColor: theme.colors.border,
+  },
   shortcutButtons: { flexDirection: 'row', gap: 12 },
-  shortcut: { flex: 1 },
+  shortcut: {
+    flex: 1,
+    backgroundColor: theme.colors.successBackground,
+    borderRadius: 12,
+  },
+  shortcutLabel: { color: theme.colors.primary, fontSize: 12 },
   pressed: { opacity: 0.7 },
 });

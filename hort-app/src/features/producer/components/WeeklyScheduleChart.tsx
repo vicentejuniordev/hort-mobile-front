@@ -66,8 +66,8 @@ export function WeeklyScheduleChart({
 const styles = StyleSheet.create({
   card: {
     padding: 16,
-    borderRadius: 12,
-    backgroundColor: '#F9F9F9',
+    borderRadius: 18,
+    backgroundColor: theme.colors.surface,
     borderWidth: 1,
     borderColor: theme.colors.border,
     gap: 12,

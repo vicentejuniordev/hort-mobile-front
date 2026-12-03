@@ -66,3 +66,47 @@ export function useProducerSummary() {
     retry: false,
   });
 }
+
+const activePlansSchema = z.object({
+  count,
+  results: z
+    .array(
+      z.object({
+        id: count.positive(),
+        nome: z.string(),
+        categoria: z.string(),
+        is_ativo: z.literal(true),
+        valor: z.string().regex(/^\d+\.\d{2}$/),
+      }),
+    )
+    .max(2),
+});
+export type ActiveProducerPlan = z.infer<
+  typeof activePlansSchema
+>['results'][number];
+
+export function useProducerActivePlans() {
+  const state = useSession();
+  const focused = useIsFocused();
+  const enabled =
+    focused &&
+    state.status === 'authenticated' &&
+    state.session?.mode === 'produtor';
+  return useQuery({
+    queryKey: [
+      'private',
+      privateScope(state) ?? 'guest',
+      'producer-active-plans',
+    ],
+    queryFn: async ({ signal }) =>
+      activePlansSchema.parse(
+        await authenticatedApi<unknown>(
+          'planos/?is_ativo=true&page_size=2&ordering=id',
+          { signal },
+        ),
+      ),
+    enabled,
+    subscribed: enabled,
+    retry: false,
+  });
+}

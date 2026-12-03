@@ -59,7 +59,7 @@ async function setup(page, request) {
     .fill(fixture.accounts.producer.password);
   await page.getByRole('button', { name: 'Entrar', exact: true }).click();
   await expect(
-    page.getByRole('heading', { name: 'Suas cestas ativas', exact: true }),
+    page.getByRole('heading', { name: 'Planos ativos', exact: true }),
   ).toBeVisible();
   await page
     .getByRole('button', { name: /^Ver cestas pendentes de hoje:/ })

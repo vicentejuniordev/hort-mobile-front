@@ -1,6 +1,6 @@
 # Home, entregas e ganhos do produtor
 
-A home `/(produtor)/resumo` usa a referência Figma `57:230`, com resumo privado, duas cestas de planos publicados e relatório semanal. Os indicadores abrem a tela `/(produtor)/resumo/entregas`, mantendo as quatro abas principais.
+A home `/(produtor)/resumo` usa a referência Figma `57:230`, com resumo privado, prévia de dois planos ativos e relatório semanal. A prévia consulta `GET /api/v1/planos/?is_ativo=true&page_size=2&ordering=id`, com escopo do produtor autenticado, contagem de planos e acesso ao detalhe de cada plano. O botão **Adicionar novo plano** inicia a criação de um rascunho. Os indicadores abrem a tela `/(produtor)/resumo/entregas`, mantendo as quatro abas principais.
 
 ## Fluxo
 
@@ -46,4 +46,4 @@ O backend precisa acompanhar o app. Antes de iniciar a versão atualizada, execu
 
 Os testes de API cobrem autorização, isolamento, valores e datas inválidos, duplicações, cancelamento, entregas atrasadas, totalização, histórico e anonimização. Os testes específicos de PostgreSQL exercitam conclusões e recebimentos simultâneos, valores conflitantes e corrida com cancelamento.
 
-`e2e/producer-deliveries.spec.mjs` percorre a conclusão e o recebimento com Django/JWT real em banco temporário, valida os indicadores e simula a perda da resposta após o servidor gravar o valor. `e2e/producer-summary.spec.mjs` cobre a home, criação de cesta, imagens e recuperação de leitura. As capturas ficam em `test-results/`, ignorado pelo Git. Testes web não substituem a validação em aparelhos Android/iOS.
+`e2e/producer-deliveries.spec.mjs` percorre a conclusão e o recebimento com Django/JWT real em banco temporário, valida os indicadores e simula a perda da resposta após o servidor gravar o valor. `e2e/producer-summary.spec.mjs` cobre a home, navegação e criação de plano, imagens, lista vazia e recuperação das leituras do resumo e dos planos ativos. As capturas ficam em `test-results/`, ignorado pelo Git. Testes web não substituem a validação em aparelhos Android/iOS.
