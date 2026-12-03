@@ -506,6 +506,100 @@ export interface paths {
     patch: operations['products_partial_update'];
     trace?: never;
   };
+  '/api/v1/produtor/entregas/': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Listar minhas entregas por data */
+    get: operations['produtor_entregas_retrieve'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/produtor/entregas/concluir/': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Confirmar conclusão de uma entrega
+     * @description Idempotente por programação e data. Repetir não gera outra entrega nem altera a data de conclusão.
+     */
+    post: operations['produtor_entregas_concluir_create'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/produtor/entregas/receber/': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Registrar valor recebido por uma entrega
+     * @description Registro manual, sem cobrança ou transferência. Repetição do mesmo valor é idempotente; outro valor resulta em conflito. A entrega precisa estar concluída.
+     */
+    post: operations['produtor_entregas_receber_create'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/produtor/recebimentos/': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Listar meus recebimentos por data de registro */
+    get: operations['produtor_recebimentos_retrieve'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/produtor/resumo/': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Consultar resumo da minha produção
+     * @description Resumo privado do produtor. Valores recebidos e conclusões vêm de registros confirmados; GET não cria ocorrências.
+     */
+    get: operations['produtor_resumo_retrieve'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/v1/produtores/': {
     parameters: {
       query?: never;
@@ -668,6 +762,17 @@ export interface components {
       readonly nome: string;
       readonly itens: components['schemas']['ItemCatalogo'][];
     };
+    CestaResumoProdutor: {
+      readonly id: number;
+      readonly nome: string;
+      readonly plano: number;
+      readonly plano_nome: string;
+    };
+    ConcluirEntregaInput: {
+      programacao: number;
+      /** Format: date */
+      data_prevista: string;
+    };
     /**
      * @description * `EXCLUIR` - EXCLUIR
      * @enum {string}
@@ -681,6 +786,17 @@ export interface components {
       code: string;
       message: string;
       details: unknown;
+    };
+    DiaRelatorioEntrega: {
+      /** Format: date */
+      readonly data: string;
+      readonly dia_semana: number;
+      readonly concluidas: number;
+      readonly pendentes: number;
+    };
+    DiaResumoProdutor: {
+      readonly dia_semana: number;
+      readonly quantidade: number;
     };
     /**
      * @description * `1` - Segunda-feira
@@ -705,6 +821,23 @@ export interface components {
       bairro: string;
       cidade: string;
       estado: string;
+    };
+    EntregaProdutor: {
+      readonly programacao: number;
+      readonly cesta: number;
+      readonly cesta_nome: string;
+      readonly plano: number;
+      readonly plano_nome: string;
+      readonly cliente_nome: string;
+      /** Format: date */
+      readonly data_prevista: string;
+      readonly status: components['schemas']['StatusEntregaEnum'];
+      /** Format: date-time */
+      readonly concluida_em: string | null;
+      /** Format: decimal */
+      readonly valor_recebido: string | null;
+      /** Format: date-time */
+      readonly recebido_em: string | null;
     };
     EntregaProgramada: {
       readonly id: number;
@@ -747,6 +880,32 @@ export interface components {
       readonly hortalica: components['schemas']['Product'];
       /** Format: decimal */
       readonly quantidade: string;
+    };
+    ListaEntregasProdutor: {
+      readonly count: number;
+      /** Format: uri */
+      readonly next: string | null;
+      /** Format: uri */
+      readonly previous: string | null;
+      /** Format: date */
+      readonly data_consulta: string;
+      /** Format: date */
+      readonly data_referencia: string;
+      readonly results: components['schemas']['EntregaProdutor'][];
+    };
+    ListaRecebimentosProdutor: {
+      readonly count: number;
+      /** Format: uri */
+      readonly next: string | null;
+      /** Format: uri */
+      readonly previous: string | null;
+      /** Format: date */
+      readonly data_consulta: string;
+      /** Format: date */
+      readonly data_referencia: string;
+      readonly results: components['schemas']['EntregaProdutor'][];
+      /** Format: decimal */
+      readonly total_recebido: string;
     };
     /**
      * @description Login por e-mail + senha. Acrescenta nome/perfis ao token e o usuário à resposta,
@@ -1044,6 +1203,16 @@ export interface components {
       readonly estado: string;
       readonly favorito: boolean;
     };
+    ReceberEntregaInput: {
+      programacao: number;
+      /** Format: date */
+      data_prevista: string;
+      /**
+       * Format: decimal
+       * @description Valor recebido e confirmado manualmente. Não inicia cobrança ou transferência.
+       */
+      valor: string;
+    };
     RedefinirSenhaInput: {
       uid: string;
       token: string;
@@ -1054,10 +1223,39 @@ export interface components {
       refresh: string;
       readonly access: string;
     };
+    ResumoProdutor: {
+      readonly nome_produtor: string;
+      /** Format: uri */
+      readonly foto_url: string;
+      /** Format: date */
+      readonly data_referencia: string;
+      /**
+       * Format: decimal
+       * @description Soma dos valores recebidos e confirmados manualmente hoje, no fuso do servidor. Sem processamento de pagamentos.
+       */
+      readonly ganhos_hoje: string;
+      readonly cestas_previstas_hoje: number;
+      readonly cestas_pendentes_hoje: number;
+      /** @description Ocorrências cuja conclusão foi confirmada hoje, inclusive entregas atrasadas. */
+      readonly entregas_concluidas_hoje: number;
+      readonly cestas_ativas_total: number;
+      /** @description Prévia de até duas cestas de planos publicados do produtor, em ordem de ID. */
+      readonly cestas_ativas: components['schemas']['CestaResumoProdutor'][];
+      /** @description Programações recorrentes das assinaturas ativas, por dia ISO. */
+      readonly programacao_semanal: components['schemas']['DiaResumoProdutor'][];
+      /** @description Semana atual, segunda a domingo, por data prevista. Conclusões permanecem após cancelamento; pendentes consideram assinaturas ativas. */
+      readonly relatorio_semanal: components['schemas']['DiaRelatorioEntrega'][];
+    };
     SolicitarSenhaInput: {
       /** Format: email */
       email: string;
     };
+    /**
+     * @description * `pendente` - pendente
+     *     * `concluida` - concluida
+     * @enum {string}
+     */
+    StatusEntregaEnum: 'pendente' | 'concluida';
     /**
      * @description * `ativa` - Ativa
      *     * `cancelada` - Cancelada
@@ -2386,6 +2584,128 @@ export interface operations {
         };
         content: {
           'application/json': components['schemas']['ErroDominio'];
+        };
+      };
+    };
+  };
+  produtor_entregas_retrieve: {
+    parameters: {
+      query?: {
+        /** @description Data prevista; hoje no fuso do servidor por padrão. */
+        data?: string;
+        page?: number;
+        page_size?: number;
+        /**
+         * @description Concluídas usa a data da confirmação; demais filtros usam a data prevista.
+         *
+         *     * `todas` - todas
+         *     * `pendentes` - pendentes
+         *     * `concluidas` - concluidas
+         *     * `a_receber` - a_receber
+         */
+        situacao?: 'todas' | 'pendentes' | 'concluidas' | 'a_receber';
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ListaEntregasProdutor'];
+        };
+      };
+    };
+  };
+  produtor_entregas_concluir_create: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['ConcluirEntregaInput'];
+      };
+    };
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['EntregaProdutor'];
+        };
+      };
+    };
+  };
+  produtor_entregas_receber_create: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['ReceberEntregaInput'];
+      };
+    };
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['EntregaProdutor'];
+        };
+      };
+    };
+  };
+  produtor_recebimentos_retrieve: {
+    parameters: {
+      query?: {
+        /** @description Data do registro do recebimento, no fuso do servidor; hoje por padrão. */
+        data?: string;
+        page?: number;
+        page_size?: number;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ListaRecebimentosProdutor'];
+        };
+      };
+    };
+  };
+  produtor_resumo_retrieve: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ResumoProdutor'];
         };
       };
     };

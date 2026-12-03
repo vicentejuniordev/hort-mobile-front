@@ -2327,6 +2327,246 @@
         }
       }
     },
+    "/api/v1/produtor/entregas/": {
+      "get": {
+        "operationId": "produtor_entregas_retrieve",
+        "summary": "Listar minhas entregas por data",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "data",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "description": "Data prevista; hoje no fuso do servidor por padrão."
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          {
+            "in": "query",
+            "name": "page_size",
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1
+            }
+          },
+          {
+            "in": "query",
+            "name": "situacao",
+            "schema": {
+              "enum": [
+                "todas",
+                "pendentes",
+                "concluidas",
+                "a_receber"
+              ],
+              "type": "string",
+              "default": "todas",
+              "minLength": 1
+            },
+            "description": "Concluídas usa a data da confirmação; demais filtros usam a data prevista.\n\n* `todas` - todas\n* `pendentes` - pendentes\n* `concluidas` - concluidas\n* `a_receber` - a_receber"
+          }
+        ],
+        "tags": [
+          "Produtor"
+        ],
+        "security": [
+          {
+            "Bearer": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ListaEntregasProdutor"
+                }
+              }
+            },
+            "description": ""
+          }
+        }
+      }
+    },
+    "/api/v1/produtor/entregas/concluir/": {
+      "post": {
+        "operationId": "produtor_entregas_concluir_create",
+        "description": "Idempotente por programação e data. Repetir não gera outra entrega nem altera a data de conclusão.",
+        "summary": "Confirmar conclusão de uma entrega",
+        "tags": [
+          "Produtor"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConcluirEntregaInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "security": [
+          {
+            "Bearer": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EntregaProdutor"
+                }
+              }
+            },
+            "description": ""
+          }
+        }
+      }
+    },
+    "/api/v1/produtor/entregas/receber/": {
+      "post": {
+        "operationId": "produtor_entregas_receber_create",
+        "description": "Registro manual, sem cobrança ou transferência. Repetição do mesmo valor é idempotente; outro valor resulta em conflito. A entrega precisa estar concluída.",
+        "summary": "Registrar valor recebido por uma entrega",
+        "tags": [
+          "Produtor"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReceberEntregaInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "security": [
+          {
+            "Bearer": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EntregaProdutor"
+                }
+              }
+            },
+            "description": ""
+          }
+        }
+      }
+    },
+    "/api/v1/produtor/recebimentos/": {
+      "get": {
+        "operationId": "produtor_recebimentos_retrieve",
+        "summary": "Listar meus recebimentos por data de registro",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "data",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "description": "Data do registro do recebimento, no fuso do servidor; hoje por padrão."
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          {
+            "in": "query",
+            "name": "page_size",
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1
+            }
+          }
+        ],
+        "tags": [
+          "Produtor"
+        ],
+        "security": [
+          {
+            "Bearer": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ListaRecebimentosProdutor"
+                }
+              }
+            },
+            "description": ""
+          }
+        }
+      }
+    },
+    "/api/v1/produtor/resumo/": {
+      "get": {
+        "operationId": "produtor_resumo_retrieve",
+        "description": "Resumo privado do produtor. Valores recebidos e conclusões vêm de registros confirmados; GET não cria ocorrências.",
+        "summary": "Consultar resumo da minha produção",
+        "tags": [
+          "Produtor"
+        ],
+        "security": [
+          {
+            "Bearer": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResumoProdutor"
+                }
+              }
+            },
+            "description": ""
+          }
+        }
+      }
+    },
     "/api/v1/produtores/": {
       "get": {
         "operationId": "produtores_list",
@@ -2935,6 +3175,50 @@
           "nome"
         ]
       },
+      "CestaResumoProdutor": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "readOnly": true
+          },
+          "nome": {
+            "type": "string",
+            "readOnly": true
+          },
+          "plano": {
+            "type": "integer",
+            "readOnly": true
+          },
+          "plano_nome": {
+            "type": "string",
+            "readOnly": true
+          }
+        },
+        "required": [
+          "id",
+          "nome",
+          "plano",
+          "plano_nome"
+        ]
+      },
+      "ConcluirEntregaInput": {
+        "type": "object",
+        "properties": {
+          "programacao": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "data_prevista": {
+            "type": "string",
+            "format": "date"
+          }
+        },
+        "required": [
+          "data_prevista",
+          "programacao"
+        ]
+      },
       "ConfirmacaoEnum": {
         "enum": [
           "EXCLUIR"
@@ -2977,6 +3261,58 @@
           "code",
           "details",
           "message"
+        ]
+      },
+      "DiaRelatorioEntrega": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "string",
+            "format": "date",
+            "readOnly": true
+          },
+          "dia_semana": {
+            "type": "integer",
+            "maximum": 7,
+            "minimum": 1,
+            "readOnly": true
+          },
+          "concluidas": {
+            "type": "integer",
+            "minimum": 0,
+            "readOnly": true
+          },
+          "pendentes": {
+            "type": "integer",
+            "minimum": 0,
+            "readOnly": true
+          }
+        },
+        "required": [
+          "concluidas",
+          "data",
+          "dia_semana",
+          "pendentes"
+        ]
+      },
+      "DiaResumoProdutor": {
+        "type": "object",
+        "properties": {
+          "dia_semana": {
+            "type": "integer",
+            "maximum": 7,
+            "minimum": 1,
+            "readOnly": true
+          },
+          "quantidade": {
+            "type": "integer",
+            "minimum": 0,
+            "readOnly": true
+          }
+        },
+        "required": [
+          "dia_semana",
+          "quantidade"
         ]
       },
       "DiaSemanaEnum": {
@@ -3051,6 +3387,80 @@
           "cidade",
           "estado",
           "rua"
+        ]
+      },
+      "EntregaProdutor": {
+        "type": "object",
+        "properties": {
+          "programacao": {
+            "type": "integer",
+            "readOnly": true
+          },
+          "cesta": {
+            "type": "integer",
+            "readOnly": true
+          },
+          "cesta_nome": {
+            "type": "string",
+            "readOnly": true
+          },
+          "plano": {
+            "type": "integer",
+            "readOnly": true
+          },
+          "plano_nome": {
+            "type": "string",
+            "readOnly": true
+          },
+          "cliente_nome": {
+            "type": "string",
+            "readOnly": true
+          },
+          "data_prevista": {
+            "type": "string",
+            "format": "date",
+            "readOnly": true
+          },
+          "status": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/StatusEntregaEnum"
+              }
+            ],
+            "readOnly": true
+          },
+          "concluida_em": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true,
+            "nullable": true
+          },
+          "valor_recebido": {
+            "type": "string",
+            "format": "decimal",
+            "pattern": "^-?\\d{0,10}(?:\\.\\d{0,2})?$",
+            "readOnly": true,
+            "nullable": true
+          },
+          "recebido_em": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true,
+            "nullable": true
+          }
+        },
+        "required": [
+          "cesta",
+          "cesta_nome",
+          "cliente_nome",
+          "concluida_em",
+          "data_prevista",
+          "plano",
+          "plano_nome",
+          "programacao",
+          "recebido_em",
+          "status",
+          "valor_recebido"
         ]
       },
       "EntregaProgramada": {
@@ -3238,6 +3648,105 @@
           "hortalica",
           "id",
           "quantidade"
+        ]
+      },
+      "ListaEntregasProdutor": {
+        "type": "object",
+        "properties": {
+          "count": {
+            "type": "integer",
+            "readOnly": true
+          },
+          "next": {
+            "type": "string",
+            "format": "uri",
+            "readOnly": true,
+            "nullable": true
+          },
+          "previous": {
+            "type": "string",
+            "format": "uri",
+            "readOnly": true,
+            "nullable": true
+          },
+          "data_consulta": {
+            "type": "string",
+            "format": "date",
+            "readOnly": true
+          },
+          "data_referencia": {
+            "type": "string",
+            "format": "date",
+            "readOnly": true
+          },
+          "results": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EntregaProdutor"
+            },
+            "readOnly": true
+          }
+        },
+        "required": [
+          "count",
+          "data_consulta",
+          "data_referencia",
+          "next",
+          "previous",
+          "results"
+        ]
+      },
+      "ListaRecebimentosProdutor": {
+        "type": "object",
+        "properties": {
+          "count": {
+            "type": "integer",
+            "readOnly": true
+          },
+          "next": {
+            "type": "string",
+            "format": "uri",
+            "readOnly": true,
+            "nullable": true
+          },
+          "previous": {
+            "type": "string",
+            "format": "uri",
+            "readOnly": true,
+            "nullable": true
+          },
+          "data_consulta": {
+            "type": "string",
+            "format": "date",
+            "readOnly": true
+          },
+          "data_referencia": {
+            "type": "string",
+            "format": "date",
+            "readOnly": true
+          },
+          "results": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EntregaProdutor"
+            },
+            "readOnly": true
+          },
+          "total_recebido": {
+            "type": "string",
+            "format": "decimal",
+            "pattern": "^-?\\d{0,18}(?:\\.\\d{0,2})?$",
+            "readOnly": true
+          }
+        },
+        "required": [
+          "count",
+          "data_consulta",
+          "data_referencia",
+          "next",
+          "previous",
+          "results",
+          "total_recebido"
         ]
       },
       "Login": {
@@ -4087,6 +4596,30 @@
           "tipo_estabelecimento"
         ]
       },
+      "ReceberEntregaInput": {
+        "type": "object",
+        "properties": {
+          "programacao": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "data_prevista": {
+            "type": "string",
+            "format": "date"
+          },
+          "valor": {
+            "type": "string",
+            "format": "decimal",
+            "pattern": "^-?\\d{0,10}(?:\\.\\d{0,2})?$",
+            "description": "Valor recebido e confirmado manualmente. Não inicia cobrança ou transferência."
+          }
+        },
+        "required": [
+          "data_prevista",
+          "programacao",
+          "valor"
+        ]
+      },
       "RedefinirSenhaInput": {
         "type": "object",
         "properties": {
@@ -4130,6 +4663,90 @@
           "refresh"
         ]
       },
+      "ResumoProdutor": {
+        "type": "object",
+        "properties": {
+          "nome_produtor": {
+            "type": "string",
+            "readOnly": true
+          },
+          "foto_url": {
+            "type": "string",
+            "format": "uri",
+            "readOnly": true
+          },
+          "data_referencia": {
+            "type": "string",
+            "format": "date",
+            "readOnly": true
+          },
+          "ganhos_hoje": {
+            "type": "string",
+            "format": "decimal",
+            "pattern": "^-?\\d{0,18}(?:\\.\\d{0,2})?$",
+            "readOnly": true,
+            "description": "Soma dos valores recebidos e confirmados manualmente hoje, no fuso do servidor. Sem processamento de pagamentos."
+          },
+          "cestas_previstas_hoje": {
+            "type": "integer",
+            "minimum": 0,
+            "readOnly": true
+          },
+          "cestas_pendentes_hoje": {
+            "type": "integer",
+            "minimum": 0,
+            "readOnly": true
+          },
+          "entregas_concluidas_hoje": {
+            "type": "integer",
+            "minimum": 0,
+            "readOnly": true,
+            "description": "Ocorrências cuja conclusão foi confirmada hoje, inclusive entregas atrasadas."
+          },
+          "cestas_ativas_total": {
+            "type": "integer",
+            "minimum": 0,
+            "readOnly": true
+          },
+          "cestas_ativas": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CestaResumoProdutor"
+            },
+            "readOnly": true,
+            "description": "Prévia de até duas cestas de planos publicados do produtor, em ordem de ID."
+          },
+          "programacao_semanal": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DiaResumoProdutor"
+            },
+            "readOnly": true,
+            "description": "Programações recorrentes das assinaturas ativas, por dia ISO."
+          },
+          "relatorio_semanal": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DiaRelatorioEntrega"
+            },
+            "readOnly": true,
+            "description": "Semana atual, segunda a domingo, por data prevista. Conclusões permanecem após cancelamento; pendentes consideram assinaturas ativas."
+          }
+        },
+        "required": [
+          "cestas_ativas",
+          "cestas_ativas_total",
+          "cestas_pendentes_hoje",
+          "cestas_previstas_hoje",
+          "data_referencia",
+          "entregas_concluidas_hoje",
+          "foto_url",
+          "ganhos_hoje",
+          "nome_produtor",
+          "programacao_semanal",
+          "relatorio_semanal"
+        ]
+      },
       "SolicitarSenhaInput": {
         "type": "object",
         "properties": {
@@ -4141,6 +4758,14 @@
         "required": [
           "email"
         ]
+      },
+      "StatusEntregaEnum": {
+        "enum": [
+          "pendente",
+          "concluida"
+        ],
+        "type": "string",
+        "description": "* `pendente` - pendente\n* `concluida` - concluida"
       },
       "StatusEnum": {
         "enum": [
