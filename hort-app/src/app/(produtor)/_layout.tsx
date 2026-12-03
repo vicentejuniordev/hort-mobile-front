@@ -2,6 +2,7 @@ import { Tabs } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { theme } from '@/shared/theme/tokens';
 import { TabIcon } from '@/shared/ui/TabIcon';
+import { getTabBarOptions } from '@/shared/ui/tabBarOptions';
 export const unstable_settings = { anchor: 'resumo' };
 const icons = {
   resumo: {
@@ -15,9 +16,9 @@ const icons = {
     height: 22.2077,
   },
   planos: {
-    source: require('../../../assets/producer-account/tab-plans.svg'),
-    width: 24.15,
-    height: 22.0023,
+    source: require('../../../assets/account/subscriptions.svg'),
+    width: 24,
+    height: 24,
   },
   perfil: {
     source: require('../../../assets/account/tab-account.svg'),
@@ -30,20 +31,7 @@ export default function Layout() {
   return (
     <Tabs
       backBehavior="initialRoute"
-      screenOptions={{
-        headerShown: false,
-        tabBarStyle: {
-          backgroundColor: theme.colors.primary,
-          borderTopWidth: 0,
-          height: 69.217 + insets.bottom,
-          paddingBottom: insets.bottom,
-        },
-        tabBarShowLabel: false,
-        tabBarActiveTintColor: theme.colors.surface,
-        tabBarInactiveTintColor: '#E5EAE3',
-        tabBarItemStyle: { minHeight: 48 },
-        tabBarHideOnKeyboard: true,
-      }}
+      screenOptions={getTabBarOptions(insets.bottom)}
     >
       {(['resumo', 'produtos', 'planos', 'perfil'] as const).map((name) => (
         <Tabs.Screen
@@ -51,10 +39,10 @@ export default function Layout() {
           name={name}
           options={{
             title: {
-              resumo: 'Resumo',
+              resumo: 'Início',
               produtos: 'Produtos',
               planos: 'Planos',
-              perfil: 'Conta',
+              perfil: 'Perfil',
             }[name],
             tabBarAccessibilityLabel: {
               resumo: 'Resumo do produtor',
@@ -65,6 +53,7 @@ export default function Layout() {
             tabBarButtonTestID: `producer-${name}-tab`,
             tabBarIcon: ({ focused, color }) => (
               <TabIcon
+                testID={`producer-${name}-indicator`}
                 focused={focused}
                 color={typeof color === 'string' ? color : theme.colors.surface}
                 source={icons[name].source}

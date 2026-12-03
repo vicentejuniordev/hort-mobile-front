@@ -2,38 +2,14 @@ import { Tabs } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { theme } from '@/shared/theme/tokens';
 import { TabIcon } from '@/shared/ui/TabIcon';
+import { getTabBarOptions } from '@/shared/ui/tabBarOptions';
 export const unstable_settings = { anchor: 'catalogo' };
 export default function Layout() {
   const insets = useSafeAreaInsets();
   return (
     <Tabs
       backBehavior="history"
-      screenOptions={{
-        headerShown: false,
-        tabBarStyle: {
-          backgroundColor: theme.colors.primary,
-          borderTopWidth: 0,
-          height: 68 + Math.max(insets.bottom, 16),
-          paddingTop: 8,
-          paddingBottom: Math.max(insets.bottom, 16),
-          paddingHorizontal: 12,
-        },
-        tabBarActiveTintColor: theme.colors.surface,
-        tabBarInactiveTintColor: '#E5EAE3',
-        tabBarLabelPosition: 'below-icon',
-        tabBarIconStyle: { width: 64, height: 32 },
-        tabBarLabelStyle: {
-          fontFamily: theme.fonts.medium,
-          fontSize: 11,
-          lineHeight: 16,
-          marginTop: 4,
-        },
-        tabBarItemStyle: {
-          backgroundColor: 'transparent',
-          minHeight: 56,
-        },
-        tabBarHideOnKeyboard: true,
-      }}
+      screenOptions={getTabBarOptions(insets.bottom)}
     >
       <Tabs.Screen
         name="catalogo"
